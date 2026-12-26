@@ -3,33 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Teneryfa 2027 (7–14 lut) — Planer Modułowy A/B i Katalog Foto/Wideo</title>
-  <meta name="description" content="Interaktywny plan wyjazdu na Teneryfę (7–14 lutego 2027, baza Santa Úrsula): Wariant A (Klasyki), Wariant B (Na Krawędzi), kalkulator kosztów i katalog z miniaturami oraz odtwarzaczem wideo." />
+  <title>Teneryfa 2027 (7–14 lut) — Planer Modułowy A/B, Mapa i Katalog Wideo</title>
+  <meta name="description" content="Interaktywny plan wyjazdu na Teneryfę (7–14 lutego 2027, baza Santa Úrsula): Wariant A (Klasyki), Wariant B (Na Krawędzi), interaktywna mapa z trasami Google Maps i katalog foto/wideo." />
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
     tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            lava: { 500: '#f97316', 600: '#ea580c' },
-            ocean: { 500: '#0ea5e9', 600: '#0284c7' }
-          }
-        }
-      }
+      darkMode: 'class'
     };
   </script>
   <style>
     html { scroll-behavior: smooth; }
     .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .yt-thumb-wrap:hover img { transform: scale(1.04); }
     .yt-thumb-wrap img { transition: transform 0.35s ease; }
+    #tenerife-map { height: 540px; width: 100%; z-index: 1; }
+    @media (max-width: 640px) { #tenerife-map { height: 430px; } }
+    .custom-pin {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px; border: 2px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+      color: #ffffff; font-weight: 800; font-size: 12px;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .leaflet-popup-content-wrapper { border-radius: 14px !important; padding: 0 !important; overflow: hidden; }
+    .leaflet-popup-content { margin: 0 !important; width: 270px !important; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen transition-colors duration-200">
 
-  <!-- TOP BAR -->
   <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
 
     <!-- HERO HEADER -->
@@ -41,7 +44,7 @@
             <span class="px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">4 osoby (3 dorosłych + 12-latka)</span>
             <span class="px-2.5 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-300">🌑 Nów Księżyca 6.02 — TOP Astro!</span>
           </div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Teneryfa 2027 — Planer Modułowy A ↔ B</h1>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Teneryfa 2027 — Planer Modułowy, Mapa &amp; Wideo</h1>
           <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
             Baza: <strong class="text-slate-800 dark:text-slate-200">Santa Úrsula (Północ, dolina La Orotava)</strong> · Loty: <strong>WAW 10:45 → TFS 15:50</strong> (nd 7.02) / <strong>TFS 16:35 → WAW 23:10</strong> (nd 14.02) · 1 wynajęte auto (TFS)
           </p>
@@ -77,17 +80,21 @@
               class="tab-btn px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition">
         1. Mikser Modułowy (A ↔ B)
       </button>
+      <button id="tab-map" role="tab" aria-selected="false" onclick="switchTab('map')"
+              class="tab-btn px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition">
+        2. 🗺️ Mapa &amp; Trasy GPS
+      </button>
       <button id="tab-catalog" role="tab" aria-selected="false" onclick="switchTab('catalog')"
               class="tab-btn px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition">
-        2. Katalog Foto &amp; Wideo (28)
+        3. Katalog Foto &amp; Wideo (28)
       </button>
       <button id="tab-checklist" role="tab" aria-selected="false" onclick="switchTab('checklist')"
               class="tab-btn px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition">
-        3. Rezerwacje P0 &amp; Sprzęt
+        4. Rezerwacje P0 &amp; Sprzęt
       </button>
       <button id="tab-food" role="tab" aria-selected="false" onclick="switchTab('food')"
               class="tab-btn px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition">
-        4. Guachinches &amp; Kuchnia
+        5. Guachinches &amp; Kuchnia
       </button>
     </nav>
 
@@ -96,7 +103,6 @@
     <!-- ========================================== -->
     <section id="panel-mixer" class="space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <!-- Presets + Weather -->
         <div class="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-sm font-bold">Wybierz preset lub miksuj dni indywidualnie (baza Santa Úrsula)</h2>
@@ -116,13 +122,12 @@
           <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2 text-xs">
             <span class="text-slate-500 dark:text-slate-400 font-medium">Doradca pogodowy:</span>
             <button onclick="setWeatherFilter('all')" data-wf="all" class="wf-btn px-3 py-1 rounded-full border cursor-pointer transition">Wszystkie dni</button>
-            <button onclick="setWeatherFilter('clear_mountains')" data-wf="clear_mountains" class="wf-btn px-3 py-1 rounded-full border cursor-pointer transition">☀️ Czysto w górach (Teide / Loty)</button>
+            <button onclick="setWeatherFilter('clear_mountains')" data-wf="clear_mountains" class="wf-btn px-3 py-1 rounded-full border cursor-pointer transition">☀️ Czysto w górach</button>
             <button onclick="setWeatherFilter('north_clouds')" data-wf="north_clouds" class="wf-btn px-3 py-1 rounded-full border cursor-pointer transition">☁️ Chmury na Północy</button>
             <button onclick="setWeatherFilter('calm_ocean')" data-wf="calm_ocean" class="wf-btn px-3 py-1 rounded-full border cursor-pointer transition">🌊 Spokojny ocean (&lt;1.2 m)</button>
           </div>
         </div>
 
-        <!-- Live KPI + Copy WhatsApp -->
         <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between space-y-3">
           <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>Kalkulator Live (4 os.)</span>
@@ -148,12 +153,46 @@
         </div>
       </div>
 
-      <!-- Days List -->
       <div id="days-list" class="space-y-4"></div>
     </section>
 
     <!-- ========================================== -->
-    <!-- TAB 2: KATALOG FOTO & WIDEO                -->
+    <!-- TAB 2: INTERAKTYWNA MAPA & TRASY GPS       -->
+    <!-- ========================================== -->
+    <section id="panel-map" class="hidden space-y-4">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold">Interaktywna Mapa Teneryfy — Pinezki, Trasy Dni &amp; Nawigacja Google Maps</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              W prawym górnym rogu mapy przełączysz widok: <strong>Mapa drogowa / Górska Topo / Satelita</strong>. Kliknij dowolną pinezkę po podgląd wideo i link GPS.
+            </p>
+          </div>
+          <!-- Legenda -->
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-purple-600 inline-block"></span>Baza / TFS</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-sky-600 inline-block"></span>Wariant A</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-orange-600 inline-block"></span>Wariant B</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span>Guachinche</span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span>⛔ Zakaz/Ryzyko</span>
+          </div>
+        </div>
+
+        <!-- Filtry mapy i trasy dni -->
+        <div id="map-mode-bar" class="flex flex-wrap items-center gap-1.5 text-xs pt-2 border-t border-slate-200 dark:border-slate-800"></div>
+      </div>
+
+      <!-- Kontener mapy -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm bg-slate-900">
+        <div id="tenerife-map"></div>
+      </div>
+
+      <!-- Pasek wybranej trasy dnia + link do Google Maps -->
+      <div id="map-route-panel" class="hidden rounded-2xl border border-sky-300 dark:border-sky-800 bg-white dark:bg-slate-900 p-4 space-y-3"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: KATALOG FOTO & WIDEO                -->
     <!-- ========================================== -->
     <section id="panel-catalog" class="hidden space-y-4">
       <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
@@ -170,7 +209,7 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- TAB 3: CHECKLISTA P0 & SPRZET              -->
+    <!-- TAB 4: CHECKLISTA P0 & SPRZET              -->
     <!-- ========================================== -->
     <section id="panel-checklist" class="hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -199,7 +238,7 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- TAB 4: GUACHINCHES & KUCHNIA               -->
+    <!-- TAB 5: GUACHINCHES & KUCHNIA               -->
     <!-- ========================================== -->
     <section id="panel-food" class="hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -232,13 +271,13 @@
       </div>
     </section>
 
-    <footer class="text-center text-xs text-slate-500 dark:text-slate-500 pt-4 pb-6 border-t border-slate-200 dark:border-slate-800">
-      Plan wyjazdu na Teneryfę (7–14 lutego 2027) · Ceny i zasady pozwoleń zweryfikowane na grudzień 2026 · Wersja publiczna (bez danych osobowych i kodów rezerwacji).
+    <footer class="text-center text-xs text-slate-500 pt-4 pb-6 border-t border-slate-200 dark:border-slate-800">
+      Plan wyjazdu na Teneryfę (7–14 lutego 2027) · Mapy: OpenStreetMap / OpenTopoMap / Esri Satellite · Wersja publiczna (bez danych osobowych i kodów rezerwacji).
     </footer>
   </div>
 
   <!-- YOUTUBE LIGHTBOX MODAL -->
-  <div id="video-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6" onclick="closeModalOnBg(event)">
+  <div id="video-modal" class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6" onclick="closeModalOnBg(event)">
     <div class="w-full max-w-4xl rounded-2xl bg-slate-900 border border-slate-700 overflow-hidden shadow-2xl">
       <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
         <h3 id="modal-title" class="text-sm sm:text-base font-bold text-white truncate pr-4">Podgląd wideo</h3>
@@ -262,14 +301,91 @@
   </div>
 
 <script>
+// ==========================================
+// MASTER LOCATION DATABASE (GPS VERIFIED)
+// ==========================================
+const PLACES = {
+  base:        { id: "base",        name: "🏠 Baza: Santa Úrsula (Północ)", lat: 28.4252, lng: -16.4910, type: "base",   drive: "0 min",   gmaps: "Santa+Ursula,+Tenerife", desc: "Punkt startowy wszystkich modułów w dolinie La Orotava." },
+  tfs:         { id: "tfs",         name: "✈️ Lotnisko TFS (Tenerife Sur)", lat: 28.0445, lng: -16.5725, type: "base",   drive: "60 min",  gmaps: "Tenerife+South+Airport", desc: "Przylot nd 7.02 (15:50) i wylot nd 14.02 (16:35). Odbiór/zwrot auta." },
+
+  teide_peak:  { id: "teide_peak",  name: "Pico del Teide (3715 m) & Montaña Blanca", lat: 28.2602, lng: -16.6054, type: "B", drive: "55 min", ytId: "t1sJuF1Af-g", gmaps: "28.2602,-16.6054", desc: "Start pieszego szlaku PNT 07 (Montaña Blanca) na szczyt PNT 10 (3715 m)." },
+  teleferico:  { id: "teleferico",  name: "Teleférico del Teide (kolejka 3555 m)", lat: 28.2547, lng: -16.6256, type: "A", drive: "55 min", ytId: "rcr-WcHyY1g", gmaps: "Teleferico+del+Teide", desc: "Dolna stacja kolejki linowej (2356 m → 3555 m) + Mirador Pico Viejo." },
+  roques:      { id: "roques",      name: "Roques de García & Parador (Astro)", lat: 28.2242, lng: -16.6295, type: "A", drive: "65 min", ytId: "ETd9KnzsdUU", gmaps: "Roques+de+Garcia,+Tenerife", desc: "Pętla 3,5 km wokół 'Palca Bożego' + świetny punkt startu na Guajarę i gwiazdy." },
+  guajara:     { id: "guajara",     name: "Alto de Guajara (2715 m)", lat: 28.2156, lng: -16.6122, type: "B", drive: "65 min", ytId: "Ipel3kI1IQs", gmaps: "Alto+de+Guajara,+Tenerife", desc: "3. szczyt wyspy — najlepszy widok na całą sylwetkę Teide i ruiny obserwatorium 1910 r." },
+  pico_viejo:  { id: "pico_viejo",  name: "Krater Pico Viejo (3135 m, PNT 09)", lat: 28.2625, lng: -16.6717, type: "B", drive: "65 min", ytId: "gyG-HZe_Rec", gmaps: "Pico+Viejo,+Tenerife", desc: "800-metrowy kolorowy krater wulkaniczny (darmowe pozwolenie Tenerife ON)." },
+  minas:       { id: "minas",       name: "Minas de San José (Nocne Astro)", lat: 28.2683, lng: -16.5882, type: "B", drive: "50 min", ytId: "ETd9KnzsdUU", gmaps: "Mirador+de+las+Minas+de+San+Jose", desc: "Marsjańska pustynia pumeksowa — genialne miejsce na bezksiężycowe gwiazdy (8–10.02)." },
+  chinyero:    { id: "chinyero",    name: "Wulkan Chinyero (erupcja 1909)", lat: 28.2950, lng: -16.7590, type: "A", drive: "50 min", ytId: "sPDWXkRk6xk", gmaps: "Volcan+Chinyero,+Tenerife", desc: "Pętla 6,5–9 km po najmłodszej czarnej lawie wyspy wśród zielonych sosen." },
+  paisaje:     { id: "paisaje",     name: "Paisaje Lunar (Vilaflor)", lat: 28.1872, lng: -16.6285, type: "B", drive: "85 min", ytId: "sJauA2Eazyo", gmaps: "Vilaflor,+Tenerife", desc: "Księżycowe białe stożki tufowe (pętla 13 km ze słonecznego Vilaflor 1400 m)." },
+
+  los_arcos:   { id: "los_arcos",   name: "Kanioning Barranco de los Arcos", lat: 28.3595, lng: -16.5060, type: "B", drive: "20 min!", ytId: "Wp3eEZbXemw", gmaps: "Mirador+de+La+Bermeja,+La+Orotava", desc: "7–8 zjazdów na linie w pomarańczowym wulkanicznym kanionie (20 min od bazy!)." },
+  carrizales:  { id: "carrizales",  name: "Mokry Kanioning Carrizales (16+)", lat: 28.3210, lng: -16.8485, type: "B", drive: "65 min", ytId: "lRzSKJgL__s", gmaps: "Los+Carrizales,+Tenerife", desc: "Najtrudniejszy mokry kanion Teneryfy (7 h w piankach — tylko dorośli 16+)." },
+  izana:       { id: "izana",       name: "Paralotnia Izaña (2200 m) & Obserwatorium", lat: 28.3010, lng: -16.5105, type: "B", drive: "40 min", ytId: "fNgJDpbuoKM", gmaps: "Observatorio+del+Teide,+Izana", desc: "Najwyższy start paralotni tandem na wyspie — 40 min lotu nad chmurami do Puerto de la Cruz!" },
+  taucho:      { id: "taucho",      name: "Paralotnia Taucho (800 m → Costa Adeje)", lat: 28.1490, lng: -16.7310, type: "B", drive: "70 min", ytId: "lWfVj2T1NSs", gmaps: "Taucho+Paragliding,+Tenerife", desc: "Pewniak pogodowy na Południu (330+ dni lotnych/rok), lądowanie na plaży." },
+  los_gigantes:{ id: "los_gigantes",name: "Los Gigantes (Rejs Blue Boat & Kajaki)", lat: 28.2463, lng: -16.8427, type: "A", drive: "70 min", ytId: "hxXDuCq9sOc", gmaps: "Puerto+Deportivo+Los+Gigantes", desc: "600-metrowe klify, kolonia grindwali i delfinów (flaga Barco Azul) oraz kajaki morskie." },
+
+  cruz_carmen: { id: "cruz_carmen", name: "Anaga: Cruz del Carmen (Las Wawrzynowy)", lat: 28.5309, lng: -16.2799, type: "A", drive: "35 min", ytId: "Z9s51EP4Sgo", gmaps: "Mirador+Cruz+del+Carmen,+Tenerife", desc: "Brama Gór Anaga — Sendero de los Sentidos i szlak przez Chinamadę." },
+  pijaral:     { id: "pijaral",     name: "El Pijaral ('Zaczarowany Las', Anaga)", lat: 28.5540, lng: -16.1975, type: "A", drive: "45 min", ytId: "Z9s51EP4Sgo", gmaps: "La+Ensillada,+Anaga,+Tenerife", desc: "Ściśle chroniony las paproci (limit ~45 os./dzień — darmowe pozwolenie Tenerife ON)." },
+  taborno:     { id: "taborno",     name: "Roque de Taborno ('Matterhorn Teneryfy')", lat: 28.5665, lng: -16.2655, type: "B", drive: "55 min", ytId: "QIFu2BZ6DbE", gmaps: "Roque+de+Taborno,+Tenerife", desc: "Eksponowana pętla 4 km wokół pionowej skały nad 400 m urwiskiem Atlantyku." },
+  afur:        { id: "afur",        name: "Afur → Playa de Tamadite → Taganana (PR-TF 8)", lat: 28.5541, lng: -16.2454, type: "B", drive: "55 min", ytId: "ED0K2nqfELc", gmaps: "Afur,+Tenerife", desc: "14 km (+900 m) — absolutny TOP trekingu na wyspie (kanion, dzika plaża, klify, Taganana)." },
+  taganana:    { id: "taganana",    name: "Taganana & Playa de Almáciga", lat: 28.5612, lng: -16.2169, type: "A", drive: "60 min", ytId: "SFqelXLFv4Q", gmaps: "Taganana,+Tenerife", desc: "Dzika północna wioska w Anadze, świetne ryby/koźlina i otwarta plaża Almáciga." },
+  chamorga:    { id: "chamorga",    name: "Chamorga → Faro de Anaga → Roque Bermejo", lat: 28.5701, lng: -16.1597, type: "B", drive: "75 min", ytId: "guKR_m_jkfU", gmaps: "Chamorga,+Tenerife", desc: "Koniec świata: latarnia na 250 m klifie i odcięta wioska dostępna tylko pieszo/łodzią." },
+  antequera:   { id: "antequera",   name: "Playa de Antequera (Dziewicza Zatoka)", lat: 28.5355, lng: -16.1319, type: "B", drive: "65 min (start Igueste)", ytId: "fQX3tGlmjA0", gmaps: "28.5355,-16.1319", desc: "Odcięta złotopiaskowa plaża — strome zejście z Anagi i powrót wodną taksówką." },
+  masca:       { id: "masca",       name: "Barranco de Masca (Start: bus 355 z Santiago)", lat: 28.3053, lng: -16.8398, type: "A", drive: "60 min (Santiago)", ytId: "SMwN1CdFWD8", gmaps: "Santiago+del+Teide,+Tenerife", desc: "Wąwóz czynny śr–sob! Parkujesz w Santiago del Teide + obowiązkowy bus 355 + łódź." },
+
+  cueva_viento:{ id: "cueva_viento",name: "Cueva del Viento (Tunel Lawowy UE)", lat: 28.3516, lng: -16.7042, type: "A", drive: "30 min", ytId: "wjEuOttvdlU", gmaps: "Cueva+del+Viento,+Icod+de+los+Vinos", desc: "Najdłuższa rura lawowa w UE (18 km) — zwiedzanie z przewodnikiem w kaskach." },
+  ventanas:    { id: "ventanas",    name: "⛔ Las Ventanas de Güímar ('1000 Okien')", lat: 28.3066, lng: -16.4354, type: "danger", drive: "45 min", ytId: "Lhuh-4Qt1gs", gmaps: "28.3066,-16.4354", desc: "OFICJALNIE ZAMKNIĘTY! Kanał wodny 50 cm nad przepaścią. NO-GO dla 12-latki!" },
+  abades:      { id: "abades",      name: "Sanatorio de Abona (Abades — Ghost Town)", lat: 28.1464, lng: -16.4378, type: "B", drive: "50 min (15 min od TFS!)", ytId: "lzfSxk1rAeQ", gmaps: "Sanatorio+de+Abona,+Abades", desc: "40+ opuszczonych budynków leprozorium z 1943 r. + stara latarnia. Idealne przed lotem!" },
+  gordejuela:  { id: "gordejuela",  name: "Ruinas de Gordejuela & Rambla de Castro", lat: 28.3958, lng: -16.5877, type: "B", drive: "15 min!", ytId: "Zv624KtQ3Sc", gmaps: "Mirador+de+San+Pedro,+Los+Realejos", desc: "Ruiny stacji pomp z 1903 r. na pionowym klifie (nie wchodzić do wnętrza!)." },
+  tajao:       { id: "tajao",       name: "Arco de Tajao (Naturalny Most Skalny)", lat: 28.1879, lng: -16.4581, type: "B", drive: "55 min (12 min od TFS!)", ytId: "q3QWMr24tR4", gmaps: "Arco+de+Tajao,+Tenerife", desc: "Ogromny naturalny łuk wulkaniczny 10 min spaceru od drogi — hit na ostatnią niedzielę!" },
+
+  garachico:   { id: "garachico",   name: "Baseny El Caletón (Garachico)", lat: 28.3746, lng: -16.7647, type: "A", drive: "35 min", ytId: "SWuN9HNvuQ0", gmaps: "Piscinas+Naturales+El+Caleton,+Garachico", desc: "Naturalne baseny z zastygłej lawy 1706 r. + urokliwa starówka." },
+  charco_laja: { id: "charco_laja", name: "Charco de la Laja (San Juan de la Rambla)", lat: 28.3935, lng: -16.6476, type: "B", drive: "20 min!", ytId: "QNRdCsk40Iw", gmaps: "Charco+de+la+Laja,+San+Juan+de+la+Rambla", desc: "Dziki wulkaniczny basen pod czarnym klifem (wchodź tylko przy fali <1,5 m!)." },
+  punta_teno:  { id: "punta_teno",  name: "Punta de Teno (Faro de Teno)", lat: 28.3422, lng: -16.9228, type: "A", drive: "55 min + bus 369", ytId: "TW9ydOs6rZ0", gmaps: "Faro+de+Punta+de+Teno", desc: "Koniec Świata na zachodzie wyspy (dojazd busem TITSA 369 z Buenavista)." },
+
+  loro_parque: { id: "loro_parque", name: "Loro Parque (Puerto de la Cruz)", lat: 28.4084, lng: -16.5646, type: "A", drive: "15 min!", ytId: "90ZKjAUS28Q", gmaps: "Loro+Parque,+Puerto+de+la+Cruz", desc: "Światowej klasy ogród zoologiczny 15 min od bazy — idealna karta na chmury." },
+  siam_park:   { id: "siam_park",   name: "Siam Park (Costa Adeje)", lat: 28.0717, lng: -16.7267, type: "A", drive: "70 min", ytId: "12tz5CIWZSE", gmaps: "Siam+Park,+Costa+Adeje", desc: "Najlepszy park wodny świata (podgrzewana woda 24°C — bank opcji)." },
+  la_laguna:   { id: "la_laguna",   name: "San Cristóbal de La Laguna (UNESCO)", lat: 28.4874, lng: -16.3159, type: "A", drive: "20 min!", ytId: "ffbDfPwcTTI", gmaps: "San+Cristobal+de+La+Laguna,+Tenerife", desc: "Najstarsze kolonialne miasto wyspy, kolorowe kamienice i kawiarnie." },
+  la_orotava:  { id: "la_orotava",  name: "La Orotava (Casa de los Balcones)", lat: 28.3892, lng: -16.5256, type: "A", drive: "10 min!", ytId: "oVXITwM5DSI", gmaps: "Casa+de+los+Balcones,+La+Orotava", desc: "Rzeźbione balkony, Jardines Victoria i młyn gofio 10 min od bazy." },
+  candelaria:  { id: "candelaria",  name: "Candelaria (Posągi Guanczów)", lat: 28.3512, lng: -16.3698, type: "A", drive: "30 min", gmaps: "Basilica+de+Candelaria,+Tenerife", desc: "Bazylika i 9 potężnych posągów wodzów Guanczów nad oceanem (po drodze na TFS)." },
+  el_medano:   { id: "el_medano",   name: "El Médano & Montaña Roja", lat: 28.0442, lng: -16.5364, type: "A", drive: "60 min (10 min od TFS!)", gmaps: "El+Medano,+Tenerife", desc: "Kitesurfingowa stolica wyspy — ostatni obiad 10 min przed lotniskiem TFS!" },
+
+  el_tancon:   { id: "el_tancon",   name: "⛔ Cueva El Tancón (ZAKAZ KĄPIELI!)", lat: 28.2345, lng: -16.8435, type: "danger", drive: "70 min", gmaps: "28.2345,-16.8435", desc: "ŚMIERTELNA PUŁAPKA FALOWA! Wielokrotne utonięcia — kategorycznie nie wchodzić do wody!" },
+  benijo:      { id: "benijo",      name: "⛔ Playa de Benijo (ZAMKNIĘTA!)", lat: 28.5742, lng: -16.1862, type: "danger", drive: "65 min", gmaps: "Playa+de+Benijo,+Tenerife", desc: "Zamknięta od 07.2024 przez obrywy skalne. Wybierz Almáciga obok!" },
+
+  g_primero:   { id: "g_primero",   name: "🍷 Guachinche El Primero", lat: 28.4268, lng: -16.4848, type: "food", drive: "5 min", gmaps: "Guachinche+El+Primero,+Santa+Ursula", desc: "Historyczne guachinche w Santa Úrsula: własne wino, ryby, queso asado." },
+  g_churrasco: { id: "g_churrasco", name: "🍷 Guachinche El Churrasco", lat: 28.4192, lng: -16.4835, type: "food", drive: "5 min", gmaps: "Guachinche+El+Churrasco,+Santa+Ursula", desc: "Legendarny grill na węglu w La Corujera (nieczynne pon–wt!)." },
+  g_sergio:    { id: "g_sergio",    name: "🍷 Mojos y Brasas de Sergio", lat: 28.4196, lng: -16.4852, type: "food", drive: "5 min", gmaps: "Mojos+y+brasas+de+Sergio,+Santa+Ursula", desc: "Świetny grill i sosy mojo, otwarte wt–sob do 23:00." },
+  g_lito:      { id: "g_lito",      name: "🍷 Guachinche Casa Lito", lat: 28.4258, lng: -16.4892, type: "food", drive: "6 min", gmaps: "Guachinche+Casa+Lito,+Santa+Ursula", desc: "Ogromne porcje, czynne także w pon–wt do 22:00 (zamknięte śr–czw)." },
+  g_monje:     { id: "g_monje",     name: "🍷 Bodegas Monje (Winnica)", lat: 28.4646, lng: -16.4342, type: "food", drive: "10 min", gmaps: "Bodegas+Monje,+El+Sauzal", desc: "Taras widokowy nad oceanem i Teide — idealne na zachód słońca." }
+};
+
+function gmapsPlaceUrl(placeId) {
+  const p = PLACES[placeId];
+  if (!p) return "https://www.google.com/maps/place/Tenerife";
+  return `https://www.google.com/maps/search/?api=1&query=${p.gmaps}`;
+}
+
+function gmapsRouteUrl(stopIds) {
+  const pts = stopIds.map(id => PLACES[id]).filter(Boolean);
+  if (pts.length < 2) return gmapsPlaceUrl(stopIds[0]);
+  const origin = `${pts[0].lat},${pts[0].lng}`;
+  const dest = `${pts[pts.length - 1].lat},${pts[pts.length - 1].lng}`;
+  const wps = pts.slice(1, -1).map(p => `${p.lat},${p.lng}`).join("|");
+  return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${wps ? "&waypoints=" + encodeURIComponent(wps) : ""}&travelmode=driving`;
+}
+
+// ==========================================
+// DAYS DATA (LINKED TO ROUTE STOP IDS)
+// ==========================================
 const DAYS_DATA = [
   {
     id: 1, date: "Nd 07.02", moon: "1% (dzień po nowiu)",
     weatherTags: ["all", "north_clouds", "clear_mountains", "calm_ocean"],
     A: {
       title: "Przylot, przejazd na Północ i pierwsze Guachinche",
-      drive: "TFS → Santa Úrsula (~60 min)",
-      cost4: 0, risk: "Niskie", ytId: "oVXITwM5DSI", ytLabel: "Dolina La Orotava (4K)",
+      drive: "TFS → Santa Úrsula (~60 min)", cost4: 0, risk: "Niskie",
+      ytId: "oVXITwM5DSI", ytLabel: "Dolina La Orotava (4K)",
+      route: ["tfs", "base", "g_sergio"],
       split: null,
       highlights: [
         "15:50 lądowanie na TFS → odbiór auta (CICAR/AutoReisen) → przejazd TF-1/TF-5 na Północ.",
@@ -280,8 +396,9 @@ const DAYS_DATA = [
     },
     B: {
       title: "Przylot, przejazd na Północ i kalibracja pod Teide Full Gas",
-      drive: "TFS → Santa Úrsula (~60 min)",
-      cost4: 0, risk: "Niskie", ytId: "CXW4a8aqN2o", ytLabel: "Teide zimą (4K)",
+      drive: "TFS → Santa Úrsula (~60 min)", cost4: 0, risk: "Niskie",
+      ytId: "CXW4a8aqN2o", ytLabel: "Teide zimą (4K)",
+      route: ["tfs", "base", "g_sergio"],
       split: null,
       highlights: [
         "15:50 lądowanie na TFS → odbiór auta → szybkie zakupy prowiantu górskiego po drodze.",
@@ -296,8 +413,9 @@ const DAYS_DATA = [
     weatherTags: ["all", "clear_mountains"],
     A: {
       title: "MODUŁ TEIDE: Kolejka + Szczyt 3715 m + Roques de García + Stargazing",
-      drive: "55 min (TF-21 przez las sosnowy)",
-      cost4: 353, risk: "Niskie (zimno na 3555 m!)", ytId: "ETd9KnzsdUU", ytLabel: "Teide by Night 4K Milky Way",
+      drive: "55 min (TF-21 przez las sosnowy)", cost4: 353, risk: "Niskie (zimno na 3555 m!)",
+      ytId: "ETd9KnzsdUU", ytLabel: "Teide by Night 4K Milky Way",
+      route: ["base", "teleferico", "roques", "minas", "base"],
       split: null,
       highlights: [
         "08:00 wyjazd z bazy; przystanki Mirador de La Bermeja i La Tarta nad morzem chmur.",
@@ -309,8 +427,9 @@ const DAYS_DATA = [
     },
     B: {
       title: "MODUŁ TEIDE FULL GAS (Podział #1): Pieszo 3715 m vs Alto de Guajara + Nocna Lawa",
-      drive: "55–65 min (1 auto bez kolizji!)",
-      cost4: 110, risk: "Wysokie (wysokość, mróz, lód)", ytId: "t1sJuF1Af-g", ytLabel: "Pieszo na Pico del Teide (2026)",
+      drive: "55–65 min (1 auto bez kolizji!)", cost4: 110, risk: "Wysokie (wysokość, mróz, lód)",
+      ytId: "t1sJuF1Af-g", ytLabel: "Pieszo na Pico del Teide (2026)",
+      route: ["base", "teide_peak", "guajara", "roques", "minas", "base"],
       split: "PODZIAŁ NA 1 AUTO: 07:10 zrzut Ekipy Full Gas na Montaña Blanca → Ekipa 2 jedzie 10 min dalej pod Parador i idzie na Alto de Guajara (2715 m, 10,5 km, +650 m, bez pozwoleń, najlepszy widok na Teide!). O 15:30 Ekipa 2 odbiera pierwszą spod kolejki Teleférico (zjazd kolejką oszczędza 3 h i kolana).",
       highlights: [
         "Ekipa 1 (Full Gas): PNT 07 Montaña Blanca → Altavista → PNT 10 Szczyt 3715 m (+1370 m up) lub PNT 09 Pico Viejo.",
@@ -325,8 +444,9 @@ const DAYS_DATA = [
     weatherTags: ["all", "clear_mountains", "calm_ocean"],
     A: {
       title: "MODUŁ ANAGA + LA LAGUNA (UNESCO): Zaczarowany Las i Wybrzeże Taganany",
-      drive: "35–60 min (wyjazd przed 8:30!)",
-      cost4: 0, risk: "Niskie (ślisko w lesie)", ytId: "Z9s51EP4Sgo", ytLabel: "El Pijaral Anaga (PL 8K)",
+      drive: "35–60 min (wyjazd przed 8:30!)", cost4: 0, risk: "Niskie (ślisko w lesie)",
+      ytId: "Z9s51EP4Sgo", ytLabel: "El Pijaral Anaga (PL 8K)",
+      route: ["base", "cruz_carmen", "pijaral", "taganana", "la_laguna", "base"],
       split: null,
       highlights: [
         "09:00–12:30 trekking w lesie wawrzynowym: El Pijaral (darmowe pozwolenie) albo PR-TF 10 przez jaskiniową Chinamadę / Tunel de las Hadas.",
@@ -338,8 +458,9 @@ const DAYS_DATA = [
     },
     B: {
       title: "MODUŁ ADRENALINA #1: Kanioning Barranco de los Arcos (20 min!) + Urbex Gordejuela",
-      drive: "20 min (Aguamansa) + 15 min (Rambla de Castro)",
-      cost4: 276, risk: "Kontrolowane (instruktor) / Fale", ytId: "Wp3eEZbXemw", ytLabel: "Kanioning Barranco de los Arcos",
+      drive: "20 min (Aguamansa) + 15 min (Rambla de Castro)", cost4: 276, risk: "Kontrolowane (instruktor) / Fale",
+      ytId: "Wp3eEZbXemw", ytLabel: "Kanioning Barranco de los Arcos",
+      route: ["base", "los_arcos", "la_orotava", "gordejuela", "charco_laja", "base"],
       split: null,
       highlights: [
         "09:30–14:30 kanioning dla całej czwórki w pomarańczowym wulkanicznym wąwozie Barranco de los Arcos (7–8 zjazdów na linie do 22 m — wybierz operatora 12+ lat!).",
@@ -354,8 +475,9 @@ const DAYS_DATA = [
     weatherTags: ["all", "north_clouds"],
     A: {
       title: "MODUŁ LORO PARQUE + PUERTO DE LA CRUZ (Regeneracja / Karta na chmury)",
-      drive: "15 min od Santa Úrsula!",
-      cost4: 182, risk: "Brak", ytId: "90ZKjAUS28Q", ytLabel: "Loro Parque 2026 Complete Guide",
+      drive: "15 min od Santa Úrsula!", cost4: 182, risk: "Brak",
+      ytId: "90ZKjAUS28Q", ytLabel: "Loro Parque 2026 Complete Guide",
+      route: ["base", "loro_parque", "g_sergio", "base"],
       split: null,
       highlights: [
         "09:30–15:30 Loro Parque: Planet Penguin, Katandra Treetops, AquaViva, tunel rekinów, pokazy (44 €/os. + ~6 € parking).",
@@ -366,8 +488,9 @@ const DAYS_DATA = [
     },
     B: {
       title: "MODUŁ DZIKA ANAGA: Grań Roque de Taborno + Pętla Afur–Tamadite–Taganana",
-      drive: "55 min (wąskie górskie serpentyny)",
-      cost4: 0, risk: "Średnie/Wysokie (ekspozycja, glina)", ytId: "ED0K2nqfELc", ytLabel: "Epic Coastal Hike Afur–Taganana",
+      drive: "55 min (wąskie górskie serpentyny)", cost4: 0, risk: "Średnie/Wysokie (ekspozycja, glina)",
+      ytId: "ED0K2nqfELc", ytLabel: "Epic Coastal Hike Afur–Taganana",
+      route: ["base", "taborno", "afur", "taganana", "base"],
       split: null,
       highlights: [
         "09:00–10:45 bardzo eksponowana pętla wokół skalnej iglicy Roque de Taborno ('Matterhorn Teneryfy', 4 km — odpuść w ulewę/wiatr >45 km/h!).",
@@ -382,8 +505,9 @@ const DAYS_DATA = [
     weatherTags: ["all", "calm_ocean", "north_clouds"],
     A: {
       title: "MODUŁ MASCA & LOS GIGANTES: Wąwóz + Łódź LUB Etyczny Rejs na Wieloryby",
-      drive: "60–70 min (Zachód / Południe)",
-      cost4: 160, risk: "Średnie (wąwóz/fala) / Niskie (rejs)", ytId: "hxXDuCq9sOc", ytLabel: "Whale Watching Los Gigantes (12.2026)",
+      drive: "60–70 min (Zachód / Południe)", cost4: 160, risk: "Średnie (wąwóz/fala) / Niskie (rejs)",
+      ytId: "hxXDuCq9sOc", ytLabel: "Whale Watching Los Gigantes (12.2026)",
+      route: ["base", "masca", "los_gigantes", "base"],
       split: null,
       highlights: [
         "Opcja A1 (aktywna, śr–sob): parking Santiago del Teide → obowiązkowy bus 355 → zejście Barranco de Masca (5 km, -600 m) → łódź pod klifami do Los Gigantes (~240 € za 4 os.).",
@@ -394,8 +518,9 @@ const DAYS_DATA = [
     },
     B: {
       title: "MODUŁ ADRENALINA #2: Paralotnia Tandem (Izaña 2200 m / Taucho) + Regeneracja",
-      drive: "40 min (Izaña) lub 70 min (Taucho)",
-      cost4: 540, risk: "Kontrolowane (piloci, wiek 5+)", ytId: "fNgJDpbuoKM", ytLabel: "Paralotnia Izaña → Puerto (2025)",
+      drive: "40 min (Izaña) lub 70 min (Taucho)", cost4: 540, risk: "Kontrolowane (piloci, wiek 5+)",
+      ytId: "fNgJDpbuoKM", ytLabel: "Paralotnia Izaña → Puerto (2025)",
+      route: ["base", "izana", "chinyero", "g_monje", "base"],
       split: null,
       highlights: [
         "Rano/przedpołudnie: lot tandemowy dla całej czwórki! Hit: start z Izaña (2200 m pod Teide → 40 min lotu nad chmurami do Puerto de la Cruz, ~145 €/os.) lub pewniak pogodowy Taucho (800 m → Costa Adeje, ~110 €/os.).",
@@ -409,8 +534,9 @@ const DAYS_DATA = [
     weatherTags: ["all", "calm_ocean", "clear_mountains"],
     A: {
       title: "MODUŁ PÓŁNOCNY ZACHÓD: Cueva del Viento + Icod + El Caletón + La Orotava",
-      drive: "10–35 min (wszystko pod ręką!)",
-      cost4: 84, risk: "Niskie", ytId: "wjEuOttvdlU", ytLabel: "Cueva del Viento — Największa Rura Lawowa UE",
+      drive: "10–35 min (wszystko pod ręką!)", cost4: 84, risk: "Niskie",
+      ytId: "wjEuOttvdlU", ytLabel: "Cueva del Viento — Największa Rura Lawowa UE",
+      route: ["base", "cueva_viento", "garachico", "la_orotava", "g_churrasco", "base"],
       split: null,
       highlights: [
         "09:30 Cueva del Viento (Icod): 2 h w kaskach z czołówkami w najdłuższym tunelu lawowym UE (25 €/dor., 8,5 €/12-latka!).",
@@ -422,8 +548,9 @@ const DAYS_DATA = [
     },
     B: {
       title: "MODUŁ NA KRAWĘDZI (Podział #2): Ventanas de Güímar / Carrizales vs Jaskinia & Kajaki",
-      drive: "30–70 min",
-      cost4: 260, risk: "BARDZO WYSOKIE (Ventanas ZAMKNIĘTY!)", ytId: "Lhuh-4Qt1gs", ytLabel: "Las Ventanas de Güímar (PL)",
+      drive: "30–70 min", cost4: 260, risk: "BARDZO WYSOKIE (Ventanas ZAMKNIĘTY!)",
+      ytId: "Lhuh-4Qt1gs", ytLabel: "Las Ventanas de Güímar (PL)",
+      route: ["base", "ventanas", "cueva_viento", "los_gigantes", "base"],
       split: "PODZIAŁ #2: Dorośli wybierają albo (2A-1) surowe tunele wodne Ventanas de Güímar [OFICJALNIE ZAMKNIĘTY, 50 cm nad przepaścią — TYLKO dorośli, sucho, kask+czołówka!], albo (2A-2) 100% legalny mokry kanioning Barranco de los Carrizales (16+, 7 h). Równolegle Ekipa z 12-latką robi Cueva del Viento (Icod) + kajaki morskie pod klifami Los Gigantes!",
       highlights: [
         "Ekipa Dorosłych: Las Ventanas de Güímar ('1000 Okien', 15 km, rano 07:30–13:30) LUB mokry kanioning Carrizales (16+, ~95 €/os.).",
@@ -437,8 +564,9 @@ const DAYS_DATA = [
     weatherTags: ["all", "north_clouds", "clear_mountains"],
     A: {
       title: "MODUŁ CHINYERO + PUNTA DE TENO: Najmłodsza Lawa i Koniec Świata",
-      drive: "50–60 min",
-      cost4: 8, risk: "Niskie (sprawdź alert TF-445!)", ytId: "TW9ydOs6rZ0", ytLabel: "Punta de Teno 4K (2026)",
+      drive: "50–60 min", cost4: 8, risk: "Niskie (sprawdź alert TF-445!)",
+      ytId: "TW9ydOs6rZ0", ytLabel: "Punta de Teno 4K (2026)",
+      route: ["base", "chinyero", "punta_teno", "g_primero", "base"],
       split: null,
       highlights: [
         "09:30–12:30 pętla wokół wulkanu Chinyero (6,5–9 km, +200 m) — czarna lawa z 1909 r. i zielone sosny z Teide w tle.",
@@ -449,8 +577,9 @@ const DAYS_DATA = [
     },
     B: {
       title: "MODUŁ KSIĘŻYCOWY GRZBIET: Paisaje Lunar (Vilaflor) + Dzikie Południe",
-      drive: "85 min przez przełęcz Teide (TF-21)",
-      cost4: 0, risk: "Niskie/Średnie (⛔ NIE wchodzić do El Tancón!)", ytId: "sJauA2Eazyo", ytLabel: "Paisaje Lunar Hike (2025)",
+      drive: "85 min przez przełęcz Teide (TF-21)", cost4: 0, risk: "Niskie/Średnie (⛔ NIE wchodzić do El Tancón!)",
+      ytId: "sJauA2Eazyo", ytLabel: "Paisaje Lunar Hike (2025)",
+      route: ["base", "paisaje", "el_medano", "base"],
       split: null,
       highlights: [
         "09:30–14:00 trekking z najwyższego miasteczka Hiszpanii (Vilaflor 1400 m) do księżycowych stożków tufowych Paisaje Lunar (13 km, +650 m).",
@@ -465,8 +594,9 @@ const DAYS_DATA = [
     weatherTags: ["all", "north_clouds", "clear_mountains", "calm_ocean"],
     A: {
       title: "FINAŁ PO DRODZE NA TFS (10:00–14:15): Candelaria + Arco de Tajao + El Médano",
-      drive: "Santa Úrsula → TFS (łącznie ~70 min jazdy)",
-      cost4: 0, risk: "Brak (bagaże w bagażniku poza widokiem)", ytId: "q3QWMr24tR4", ytLabel: "Arco de Tajao — Ukryty Most Skalny (2026)",
+      drive: "Santa Úrsula → TFS (łącznie ~70 min jazdy)", cost4: 0, risk: "Brak (bagaże w bagażniku poza widokiem)",
+      ytId: "q3QWMr24tR4", ytLabel: "Arco de Tajao — Ukryty Most Skalny (2026)",
+      route: ["base", "candelaria", "tajao", "el_medano", "tfs"],
       split: null,
       highlights: [
         "09:45 wymeldowanie z bazy w Santa Úrsula.",
@@ -477,8 +607,9 @@ const DAYS_DATA = [
     },
     B: {
       title: "FINAŁ URBEX PO DRODZE NA TFS (10:00–14:15): Miasto Duchów Abades + Arco de Tajao",
-      drive: "Santa Úrsula → Abades → Tajao → TFS",
-      cost4: 0, risk: "Średnie (gruz/szkło w ruinach Abades)", ytId: "lzfSxk1rAeQ", ytLabel: "Sanatorio de Abona Ghost Town 4K",
+      drive: "Santa Úrsula → Abades → Tajao → TFS", cost4: 0, risk: "Średnie (gruz/szkło w ruinach Abades)",
+      ytId: "lzfSxk1rAeQ", ytLabel: "Sanatorio de Abona Ghost Town 4K",
+      route: ["base", "abades", "tajao", "el_medano", "tfs"],
       split: null,
       highlights: [
         "09:45 wymeldowanie → 10:40–12:00 urbex w Sanatorio de Abona (Abades) — 40+ opuszczonych budynków kolonii trędowatych z 1943 r. + stara latarnia Punta de Abona (tylko 15 min od TFS!).",
@@ -490,45 +621,48 @@ const DAYS_DATA = [
   }
 ];
 
+// ==========================================
+// CATALOG DATA (WITH PLACE IDs FOR MAP JUMP)
+// ==========================================
 const CATALOG_DATA = [
-  { name: "Pico del Teide (3715 m) — pieszo PNT 07 + 10", cat: "Wulkany & Astro", drive: "55 min", diff: "Bardzo trudna (14+)", cost: "PNT 07: 6–10 €, PNT 10: 15 € (<14 lat 0 €)", status: "Pozwolenie + kontrola sprzętu!", badge: "warn", ytId: "t1sJuF1Af-g", desc: "Dach Hiszpanii pieszo z Montaña Blanca (+1370 m). W lutym obowiązkowy sprzęt zimowy (buty, długie spodnie, polar, czapka, rękawiczki, NRC, czołówka).", links: [ { label: "YouTube: Night Climb", ytId: "UkUmF-b-J5s" }, { label: "Poradnik 2026 (EN)", url: "https://packtolife.com/teide-national-park-2026-authentic-guide/" } ] },
-  { name: "Teleférico del Teide + Mirador Pico Viejo", cat: "Wulkany & Astro", drive: "55 min", diff: "Łatwa (wszyscy)", cost: "~40–42 € góra+dół", status: "Zależna od wiatru", badge: "ok", ytId: "rcr-WcHyY1g", desc: "8-minutowy wjazd na 3555 m n.p.m. Szlak na punkt widokowy krateru Pico Viejo (PNT 12) nie wymaga pozwolenia.", links: [ { label: "YouTube: Teide Winter Snow 4K", ytId: "CXW4a8aqN2o" } ] },
-  { name: "Alto de Guajara (2715 m)", cat: "Wulkany & Astro", drive: "65 min", diff: "Średnia/Trudna (10+)", cost: "0 € (bez pozwoleń)", status: "Otwarty — TOP podział #1", badge: "ok", ytId: "Ipel3kI1IQs", desc: "3. najwyższy szczyt Teneryfy z najlepszym widokiem na całą sylwetkę Teide i Pico Viejo + ruiny obserwatorium z 1910 r.", links: [ { label: "YouTube: Above the Clouds 4K", ytId: "5ZzS7rOPu80" } ] },
-  { name: "Krater Pico Viejo (3135 m, PNT 09)", cat: "Wulkany & Astro", drive: "65 min", diff: "Trudna (12+ mocna)", cost: "0 € (limit 95 os./dzień)", status: "Darmowa rejestracja Tenerife ON", badge: "ok", ytId: "gyG-HZe_Rec", desc: "Surowa 14-kilometrowa trasa na krawędź 800-metrowego, wielobarwnego krateru — praktycznie bez ludzi.", links: [] },
-  { name: "Pętla Wulkanu Chinyero (erupcja 1909)", cat: "Wulkany & Astro", drive: "50 min", diff: "Łatwa/Średnia (wszyscy)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "sPDWXkRk6xk", desc: "Najmłodsze czarne pole lawy na Teneryfie (erupcja 1909) w kontraście z zielenią sosen kanaryjskich i stożkiem Teide.", links: [ { label: "YouTube: Montana Negra", ytId: "jWwFId5SD4s" } ] },
-  { name: "Paisaje Lunar (Vilaflor)", cat: "Wulkany & Astro", drive: "85 min", diff: "Średnia (13 km, 10+)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "sJauA2Eazyo", desc: "Księżycowe białe stożki tufu wulkanicznego w lesie starych sosen na słonecznych stokach Południa.", links: [ { label: "YouTube: Loop 4K", ytId: "Bd-qMPt0Jlg" } ] },
-  { name: "Stargazing na Teide & Obserwatorium", cat: "Wulkany & Astro", drive: "50–65 min", diff: "Łatwa (wszyscy)", cost: "0 € solo / od 35 € teleskop", status: "🌑 NÓW 6.02.2027 = Bortle 1–2!", badge: "ok", ytId: "ETd9KnzsdUU", desc: "8–10 lutego Księżyc to zaledwie 2–15% tarczy! Jedno z najlepszych miejsc na Ziemi do obserwacji nieba.", links: [ { label: "YouTube: Sunset + Stars (2025)", ytId: "txdcbAcVGQM" } ] },
+  { placeId: "teide_peak", name: "Pico del Teide (3715 m) — pieszo PNT 07 + 10", cat: "Wulkany & Astro", drive: "55 min", diff: "Bardzo trudna (14+)", cost: "PNT 07: 6–10 €, PNT 10: 15 € (<14 lat 0 €)", status: "Pozwolenie + kontrola sprzętu!", badge: "warn", ytId: "t1sJuF1Af-g", desc: "Dach Hiszpanii pieszo z Montaña Blanca (+1370 m). W lutym obowiązkowy sprzęt zimowy (buty, długie spodnie, polar, czapka, rękawiczki, NRC, czołówka).", links: [ { label: "YouTube: Night Climb", ytId: "UkUmF-b-J5s" }, { label: "Poradnik 2026 (EN)", url: "https://packtolife.com/teide-national-park-2026-authentic-guide/" } ] },
+  { placeId: "teleferico", name: "Teleférico del Teide + Mirador Pico Viejo", cat: "Wulkany & Astro", drive: "55 min", diff: "Łatwa (wszyscy)", cost: "~40–42 € góra+dół", status: "Zależna od wiatru", badge: "ok", ytId: "rcr-WcHyY1g", desc: "8-minutowy wjazd na 3555 m n.p.m. Szlak na punkt widokowy krateru Pico Viejo (PNT 12) nie wymaga pozwolenia.", links: [ { label: "YouTube: Teide Winter Snow 4K", ytId: "CXW4a8aqN2o" } ] },
+  { placeId: "guajara", name: "Alto de Guajara (2715 m)", cat: "Wulkany & Astro", drive: "65 min", diff: "Średnia/Trudna (10+)", cost: "0 € (bez pozwoleń)", status: "Otwarty — TOP podział #1", badge: "ok", ytId: "Ipel3kI1IQs", desc: "3. najwyższy szczyt Teneryfy z najlepszym widokiem na całą sylwetkę Teide i Pico Viejo + ruiny obserwatorium z 1910 r.", links: [ { label: "YouTube: Above the Clouds 4K", ytId: "5ZzS7rOPu80" } ] },
+  { placeId: "pico_viejo", name: "Krater Pico Viejo (3135 m, PNT 09)", cat: "Wulkany & Astro", drive: "65 min", diff: "Trudna (12+ mocna)", cost: "0 € (limit 95 os./dzień)", status: "Darmowa rejestracja Tenerife ON", badge: "ok", ytId: "gyG-HZe_Rec", desc: "Surowa 14-kilometrowa trasa na krawędź 800-metrowego, wielobarwnego krateru — praktycznie bez ludzi.", links: [] },
+  { placeId: "chinyero", name: "Pętla Wulkanu Chinyero (erupcja 1909)", cat: "Wulkany & Astro", drive: "50 min", diff: "Łatwa/Średnia (wszyscy)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "sPDWXkRk6xk", desc: "Najmłodsze czarne pole lawy na Teneryfie (erupcja 1909) w kontraście z zielenią sosen kanaryjskich i stożkiem Teide.", links: [ { label: "YouTube: Montana Negra", ytId: "jWwFId5SD4s" } ] },
+  { placeId: "paisaje", name: "Paisaje Lunar (Vilaflor)", cat: "Wulkany & Astro", drive: "85 min", diff: "Średnia (13 km, 10+)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "sJauA2Eazyo", desc: "Księżycowe białe stożki tufu wulkanicznego w lesie starych sosen na słonecznych stokach Południa.", links: [ { label: "YouTube: Loop 4K", ytId: "Bd-qMPt0Jlg" } ] },
+  { placeId: "minas", name: "Stargazing na Teide & Obserwatorium", cat: "Wulkany & Astro", drive: "50–65 min", diff: "Łatwa (wszyscy)", cost: "0 € solo / od 35 € teleskop", status: "🌑 NÓW 6.02.2027 = Bortle 1–2!", badge: "ok", ytId: "ETd9KnzsdUU", desc: "8–10 lutego Księżyc to zaledwie 2–15% tarczy! Jedno z najlepszych miejsc na Ziemi do obserwacji nieba.", links: [ { label: "YouTube: Sunset + Stars (2025)", ytId: "txdcbAcVGQM" } ] },
 
-  { name: "Kanioning Barranco de los Arcos", cat: "Adrenalina", drive: "20 min!", diff: "Średnia (12+ lat)", cost: "~64–75 €/os.", status: "Wybierz operatora 12+!", badge: "ok", ytId: "Wp3eEZbXemw", desc: "Suchy wąwóz wyrzeźbiony w pomarańczowym popiele wulkanicznym: 7–8 zjazdów na linie do 22 m (20 min od Waszej bazy!).", links: [ { label: "YouTube: Descenso 2024", ytId: "OEzovaW9sHk" } ] },
-  { name: "Mokry Kanioning Barranco de los Carrizales", cat: "Adrenalina", drive: "65 min", diff: "Bardzo trudna (16+ lat)", cost: "~90–110 €/os.", status: "Tylko dorośli (Podział #2)", badge: "warn", ytId: "lRzSKJgL__s", desc: "7-godzinna, techniczna przeprawa przez mokry wąwóz w Teno ze skokami, wodospadami i zjazdami w piankach.", links: [] },
-  { name: "Paralotnia Tandem z Izaña (2200 m → Puerto)", cat: "Adrenalina", drive: "40 min", diff: "Bez dośw. (wiek 5+)", cost: "~140–160 €/os.", status: "Zależna od pasatu", badge: "ok", ytId: "fNgJDpbuoKM", desc: "35–45 minut szybowania znad chmur pod Teide prosto nad ocean na Północy (15 min od Santa Úrsula!). 12-latka leci!", links: [ { label: "YouTube: Izaña Takeoff", ytId: "uSQKRrd4Kyk" } ] },
-  { name: "Paralotnia Tandem z Taucho (800 m → Adeje)", cat: "Adrenalina", drive: "70 min", diff: "Bez dośw. (wiek 5+)", cost: "~100–120 €/os.", status: "330+ dni lotnych/rok", badge: "ok", ytId: "lWfVj2T1NSs", desc: "Pewniak pogodowy na słonecznym Południu — lot nad wąwozem Barranco del Infierno i lądowanie na plaży.", links: [ { label: "YouTube: POV Insta360", ytId: "O76abPYFLyw" } ] },
-  { name: "Kajaki morskie pod klifami Los Gigantes", cat: "Adrenalina", drive: "70 min", diff: "Średnia (8+ lat)", cost: "~35–45 €/os.", status: "Zależne od fali", badge: "ok", ytId: "CQf3mi_UIvE", desc: "Wiosłowanie bezpośrednio pod 600-metrowymi pionowymi ścianami bazaltowymi + snorkeling w krystalicznej zatoce.", links: [] },
+  { placeId: "los_arcos", name: "Kanioning Barranco de los Arcos", cat: "Adrenalina", drive: "20 min!", diff: "Średnia (12+ lat)", cost: "~64–75 €/os.", status: "Wybierz operatora 12+!", badge: "ok", ytId: "Wp3eEZbXemw", desc: "Suchy wąwóz wyrzeźbiony w pomarańczowym popiele wulkanicznym: 7–8 zjazdów na linie do 22 m (20 min od Waszej bazy!).", links: [ { label: "YouTube: Descenso 2024", ytId: "OEzovaW9sHk" } ] },
+  { placeId: "carrizales", name: "Mokry Kanioning Barranco de los Carrizales", cat: "Adrenalina", drive: "65 min", diff: "Bardzo trudna (16+ lat)", cost: "~90–110 €/os.", status: "Tylko dorośli (Podział #2)", badge: "warn", ytId: "lRzSKJgL__s", desc: "7-godzinna, techniczna przeprawa przez mokry wąwóz w Teno ze skokami, wodospadami i zjazdami w piankach.", links: [] },
+  { placeId: "izana", name: "Paralotnia Tandem z Izaña (2200 m → Puerto)", cat: "Adrenalina", drive: "40 min", diff: "Bez dośw. (wiek 5+)", cost: "~140–160 €/os.", status: "Zależna od pasatu", badge: "ok", ytId: "fNgJDpbuoKM", desc: "35–45 minut szybowania znad chmur pod Teide prosto nad ocean na Północy (15 min od Santa Úrsula!). 12-latka leci!", links: [ { label: "YouTube: Izaña Takeoff", ytId: "uSQKRrd4Kyk" } ] },
+  { placeId: "taucho", name: "Paralotnia Tandem z Taucho (800 m → Adeje)", cat: "Adrenalina", drive: "70 min", diff: "Bez dośw. (wiek 5+)", cost: "~100–120 €/os.", status: "330+ dni lotnych/rok", badge: "ok", ytId: "lWfVj2T1NSs", desc: "Pewniak pogodowy na słonecznym Południu — lot nad wąwozem Barranco del Infierno i lądowanie na plaży.", links: [ { label: "YouTube: POV Insta360", ytId: "O76abPYFLyw" } ] },
+  { placeId: "los_gigantes", name: "Kajaki morskie pod klifami Los Gigantes", cat: "Adrenalina", drive: "70 min", diff: "Średnia (8+ lat)", cost: "~35–45 €/os.", status: "Zależne od fali", badge: "ok", ytId: "CQf3mi_UIvE", desc: "Wiosłowanie bezpośrednio pod 600-metrowymi pionowymi ścianami bazaltowymi + snorkeling w krystalicznej zatoce.", links: [] },
 
-  { name: "Roque de Taborno ('Matterhorn Teneryfy')", cat: "Anaga & Teno", drive: "55 min", diff: "Średnia + ekspozycja", cost: "0 €", status: "Uwaga na deszcz i wiatr >45 km/h", badge: "warn", ytId: "QIFu2BZ6DbE", desc: "Wąska, eksponowana pętla (4 km) wokół pionowej skały nad 400-metrowym urwiskiem Oceanu Atlantyckiego.", links: [ { label: "YouTube: Taborno 2026", ytId: "ocuiQMeJL4E" } ] },
-  { name: "Pętla PR-TF 8: Afur – Tamadite – Taganana", cat: "Anaga & Teno", drive: "55 min", diff: "Trudna (14 km, +900 m)", cost: "0 €", status: "Otwarty — TOP szlak wyspy", badge: "ok", ytId: "ED0K2nqfELc", desc: "Kwintesencja dzikiej Anagi: wąwóz ze strumieniem, dzika plaża oceaniczna, klifowy trawers, obiad w Tagananie i las.", links: [ { label: "YouTube (PL 8K): TF8", ytId: "SFqelXLFv4Q" } ] },
-  { name: "El Pijaral ('Zaczarowany Las', Anaga)", cat: "Anaga & Teno", drive: "45 min", diff: "Łatwa/Średnia (6,5 km)", cost: "0 € (limit 45 os./dzień)", status: "Wymagane pozwolenie Tenerife ON", badge: "warn", ytId: "Z9s51EP4Sgo", desc: "Ściśle chroniony, pierwotny las wawrzynowy z gigantycznymi paprociami i widokiem z Cabezo del Tejo.", links: [] },
-  { name: "Chamorga → Faro de Anaga → Roque Bermejo", cat: "Anaga & Teno", drive: "75 min", diff: "Średnia/Trudna (11 km)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "guKR_m_jkfU", desc: "Sam kraniec wyspy: latarnia na 250 m klifie i odcięta od dróg wioska dostępna tylko pieszo lub łodzią.", links: [ { label: "YouTube: Chamorga 4K", ytId: "JI3XNFJ1HoA" } ] },
-  { name: "Playa de Antequera (szlak + wodna taksówka)", cat: "Anaga & Teno", drive: "65 min", diff: "Trudna (ekspozycja, 3 h)", cost: "Łódź ~20–25 €/os.", status: "Łódź zależna od fali", badge: "warn", ytId: "fQX3tGlmjA0", desc: "Dziewicza złotopiaskowa plaża odcięta klifami Anagi — zejście pieszo i powrót wodną taksówką do San Andrés.", links: [ { label: "YouTube: Ruta Extrema (2025)", ytId: "dcwGfuOBxUc" } ] },
-  { name: "Barranco de Masca (Wąwóz + łódź)", cat: "Anaga & Teno", drive: "60 min (Santiago)", diff: "Trudna (5 km, -600 m)", cost: "~41 € + bus 355 + łódź ~20 €", status: "Tylko ŚR–SOB! Zakaz auta!", badge: "warn", ytId: "SMwN1CdFWD8", desc: "Słynny wąwóz w Teno. Obowiązkowy bus TITSA 355 z Santiago del Teide i osobny bilet na łódź powrotną do Los Gigantes.", links: [ { label: "Zasady Masca 2026 (EN)", url: "https://hiking-tenerife.com/en/masca-gorge-hike/" } ] },
+  { placeId: "taborno", name: "Roque de Taborno ('Matterhorn Teneryfy')", cat: "Anaga & Teno", drive: "55 min", diff: "Średnia + ekspozycja", cost: "0 €", status: "Uwaga na deszcz i wiatr >45 km/h", badge: "warn", ytId: "QIFu2BZ6DbE", desc: "Wąska, eksponowana pętla (4 km) wokół pionowej skały nad 400-metrowym urwiskiem Oceanu Atlantyckiego.", links: [ { label: "YouTube: Taborno 2026", ytId: "ocuiQMeJL4E" } ] },
+  { placeId: "afur", name: "Pętla PR-TF 8: Afur – Tamadite – Taganana", cat: "Anaga & Teno", drive: "55 min", diff: "Trudna (14 km, +900 m)", cost: "0 €", status: "Otwarty — TOP szlak wyspy", badge: "ok", ytId: "ED0K2nqfELc", desc: "Kwintesencja dzikiej Anagi: wąwóz ze strumieniem, dzika plaża oceaniczna, klifowy trawers, obiad w Tagananie i las.", links: [ { label: "YouTube (PL 8K): TF8", ytId: "SFqelXLFv4Q" } ] },
+  { placeId: "pijaral", name: "El Pijaral ('Zaczarowany Las', Anaga)", cat: "Anaga & Teno", drive: "45 min", diff: "Łatwa/Średnia (6,5 km)", cost: "0 € (limit 45 os./dzień)", status: "Wymagane pozwolenie Tenerife ON", badge: "warn", ytId: "Z9s51EP4Sgo", desc: "Ściśle chroniony, pierwotny las wawrzynowy z gigantycznymi paprociami i widokiem z Cabezo del Tejo.", links: [] },
+  { placeId: "chamorga", name: "Chamorga → Faro de Anaga → Roque Bermejo", cat: "Anaga & Teno", drive: "75 min", diff: "Średnia/Trudna (11 km)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "guKR_m_jkfU", desc: "Sam kraniec wyspy: latarnia na 250 m klifie i odcięta od dróg wioska dostępna tylko pieszo lub łodzią.", links: [ { label: "YouTube: Chamorga 4K", ytId: "JI3XNFJ1HoA" } ] },
+  { placeId: "antequera", name: "Playa de Antequera (szlak + wodna taksówka)", cat: "Anaga & Teno", drive: "65 min", diff: "Trudna (ekspozycja, 3 h)", cost: "Łódź ~20–25 €/os.", status: "Łódź zależna od fali", badge: "warn", ytId: "fQX3tGlmjA0", desc: "Dziewicza złotopiaskowa plaża odcięta klifami Anagi — zejście pieszo i powrót wodną taksówką do San Andrés.", links: [ { label: "YouTube: Ruta Extrema (2025)", ytId: "dcwGfuOBxUc" } ] },
+  { placeId: "masca", name: "Barranco de Masca (Wąwóz + łódź)", cat: "Anaga & Teno", drive: "60 min (Santiago)", diff: "Trudna (5 km, -600 m)", cost: "~41 € + bus 355 + łódź ~20 €", status: "Tylko ŚR–SOB! Zakaz auta!", badge: "warn", ytId: "SMwN1CdFWD8", desc: "Słynny wąwóz w Teno. Obowiązkowy bus TITSA 355 z Santiago del Teide i osobny bilet na łódź powrotną do Los Gigantes.", links: [ { label: "Zasady Masca 2026 (EN)", url: "https://hiking-tenerife.com/en/masca-gorge-hike/" } ] },
 
-  { name: "Cueva del Viento (Icod de los Vinos)", cat: "Urbex & Podziemia", drive: "30 min", diff: "Łatwa/Średnia (5+ lat)", cost: "25 € dor. / 8,5 € (5–12 lat)", status: "100% legalna (rezerwacja!)", badge: "ok", ytId: "wjEuOttvdlU", desc: "Najdłuższy tunel lawowy w UE (18 km) sprzed 27 tys. lat — zwiedzanie w kaskach z czołówkami w małych grupach.", links: [ { label: "YouTube: Exploramos (2025)", ytId: "qWmkuqEqzmw" } ] },
-  { name: "Las Ventanas de Güímar ('1000 Okien')", cat: "Urbex & Podziemia", drive: "45 min", diff: "EKSTREMALNA (tylko dorośli)", cost: "0 € (ryzyko mandatu)", status: "⛔ OFICJALNIE ZAMKNIĘTY!", badge: "danger", ytId: "Lhuh-4Qt1gs", desc: "Kanał wodny z tunelami i 'oknami' 50 cm nad pionową przepaścią. Kruche skały, zero barierek, ciemne tunele. Absolutne NO-GO dla 12-latki!", links: [ { label: "YouTube: Fascinante pero Peligroso", ytId: "3ZHhtJ8bUSY" }, { label: "YouTube: Detailed Guide", ytId: "4gJfSvRh71M" } ] },
-  { name: "Sanatorio de Abona (Abades — Ghost Town)", cat: "Urbex & Podziemia", drive: "50 min (15 min od TFS!)", diff: "Łatwa (uwaga na gruz)", cost: "0 €", status: "Teren otwarty — hit na nd 14.02!", badge: "ok", ytId: "lzfSxk1rAeQ", desc: "Ponad 40 opuszczonych budynków niedoszłej kolonii trędowatych z 1943 r. + monumentalny kościół nad oceanem i stara latarnia.", links: [ { label: "Fotorelacja PL (Poznaj Teneryfę)", url: "https://poznajteneryfe.pl/post/2023/abades-sanatorio-de-abona" } ] },
-  { name: "Ruinas de Gordejuela & Rambla de Castro", cat: "Urbex & Podziemia", drive: "15 min!", diff: "Łatwa (3–4 km)", cost: "0 €", status: "Szlak otwarty / budynek ZAMKNIĘTY", badge: "warn", ytId: "Zv624KtQ3Sc", desc: "Ruiny pierwszej stacji pomp parowych z 1903 r. zawieszone na pionowym klifie. Podziwiaj ze szlaku — nie wchodź do wnętrza!", links: [ { label: "YouTube (PL): Gordejuela", ytId: "HTUZQNiSmNQ" } ] },
-  { name: "Arco de Tajao", cat: "Urbex & Podziemia", drive: "55 min (12 min od TFS!)", diff: "Łatwa (15 min spaceru)", cost: "0 €", status: "Otwarty — super przed lotem!", badge: "ok", ytId: "q3QWMr24tR4", desc: "Ogromny naturalny most skalny z jasnego tufu wulkanicznego w suchym wąwozie, praktycznie bez turystów.", links: [ { label: "YouTube: Hidden Gems Tajao", ytId: "cMI2cVtqhTM" } ] },
+  { placeId: "cueva_viento", name: "Cueva del Viento (Icod de los Vinos)", cat: "Urbex & Podziemia", drive: "30 min", diff: "Łatwa/Średnia (5+ lat)", cost: "25 € dor. / 8,5 € (5–12 lat)", status: "100% legalna (rezerwacja!)", badge: "ok", ytId: "wjEuOttvdlU", desc: "Najdłuższy tunel lawowy w UE (18 km) sprzed 27 tys. lat — zwiedzanie w kaskach z czołówkami w małych grupach.", links: [ { label: "YouTube: Exploramos (2025)", ytId: "qWmkuqEqzmw" } ] },
+  { placeId: "ventanas", name: "Las Ventanas de Güímar ('1000 Okien')", cat: "Urbex & Podziemia", drive: "45 min", diff: "EKSTREMALNA (tylko dorośli)", cost: "0 € (ryzyko mandatu)", status: "⛔ OFICJALNIE ZAMKNIĘTY!", badge: "danger", ytId: "Lhuh-4Qt1gs", desc: "Kanał wodny z tunelami i 'oknami' 50 cm nad pionową przepaścią. Kruche skały, zero barierek, ciemne tunele. Absolutne NO-GO dla 12-latki!", links: [ { label: "YouTube: Fascinante pero Peligroso", ytId: "3ZHhtJ8bUSY" }, { label: "YouTube: Detailed Guide", ytId: "4gJfSvRh71M" } ] },
+  { placeId: "abades", name: "Sanatorio de Abona (Abades — Ghost Town)", cat: "Urbex & Podziemia", drive: "50 min (15 min od TFS!)", diff: "Łatwa (uwaga na gruz)", cost: "0 €", status: "Teren otwarty — hit na nd 14.02!", badge: "ok", ytId: "lzfSxk1rAeQ", desc: "Ponad 40 opuszczonych budynków niedoszłej kolonii trędowatych z 1943 r. + monumentalny kościół nad oceanem i stara latarnia.", links: [ { label: "Fotorelacja PL (Poznaj Teneryfę)", url: "https://poznajteneryfe.pl/post/2023/abades-sanatorio-de-abona" } ] },
+  { placeId: "gordejuela", name: "Ruinas de Gordejuela & Rambla de Castro", cat: "Urbex & Podziemia", drive: "15 min!", diff: "Łatwa (3–4 km)", cost: "0 €", status: "Szlak otwarty / budynek ZAMKNIĘTY", badge: "warn", ytId: "Zv624KtQ3Sc", desc: "Ruiny pierwszej stacji pomp parowych z 1903 r. zawieszone na pionowym klifie. Podziwiaj ze szlaku — nie wchodź do wnętrza!", links: [ { label: "YouTube (PL): Gordejuela", ytId: "HTUZQNiSmNQ" } ] },
+  { placeId: "tajao", name: "Arco de Tajao", cat: "Urbex & Podziemia", drive: "55 min (12 min od TFS!)", diff: "Łatwa (15 min spaceru)", cost: "0 €", status: "Otwarty — super przed lotem!", badge: "ok", ytId: "q3QWMr24tR4", desc: "Ogromny naturalny most skalny z jasnego tufu wulkanicznego w suchym wąwozie, praktycznie bez turystów.", links: [ { label: "YouTube: Hidden Gems Tajao", ytId: "cMI2cVtqhTM" } ] },
 
-  { name: "Rejs Blue Boat na wieloryby (Los Gigantes)", cat: "Ocean & Baseny", drive: "70 min", diff: "Łatwa (wszyscy)", cost: "30–68 €/os. (2–3 h)", status: "Szukaj żółtej flagi Barco Azul", badge: "ok", ytId: "hxXDuCq9sOc", desc: "Stała kolonia grindwali krótkopłetwych i delfinów butlonosych + 600 m klify Los Gigantes + kąpiel w zatoce Masca.", links: [ { label: "YouTube: Sustainable Whale Watching", ytId: "QODIimP08Go" } ] },
-  { name: "Baseny El Caletón (Garachico)", cat: "Ocean & Baseny", drive: "35 min", diff: "Łatwa (uwaga na falę)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "SWuN9HNvuQ0", desc: "Ikoniczne baseny lawowe utworzone przez erupcję 1706 r. przy zamku San Miguel i zabytkowej starówce.", links: [ { label: "YouTube: Garachico Walking Tour", ytId: "aInNPjylb1k" } ] },
-  { name: "Charco de la Laja (San Juan de la Rambla)", cat: "Ocean & Baseny", drive: "20 min!", diff: "Uwaga na fale północy!", cost: "0 €", status: "Wchodź tylko przy fali <1,5 m", badge: "warn", ytId: "QNRdCsk40Iw", desc: "Dziki wulkaniczny basen pod czarnym klifem — zaledwie 20 min od Santa Úrsula.", links: [] },
-  { name: "Punta de Teno (Faro de Teno)", cat: "Ocean & Baseny", drive: "55 min + bus 369", diff: "Łatwa", cost: "Bus 369 ~1 €", status: "Sprawdź alerty TF-445 (obrywy!)", badge: "warn", ytId: "TW9ydOs6rZ0", desc: "Najdalej na zachód wysunięty cypel Teneryfy — biało-czerwona latarnia i widok na Los Gigantes z boku.", links: [ { label: "YouTube: Walking Tour 4K", ytId: "AHewvrdu4-I" } ] },
+  { placeId: "los_gigantes", name: "Rejs Blue Boat na wieloryby (Los Gigantes)", cat: "Ocean & Baseny", drive: "70 min", diff: "Łatwa (wszyscy)", cost: "30–68 €/os. (2–3 h)", status: "Szukaj żółtej flagi Barco Azul", badge: "ok", ytId: "hxXDuCq9sOc", desc: "Stała kolonia grindwali krótkopłetwych i delfinów butlonosych + 600 m klify Los Gigantes + kąpiel w zatoce Masca.", links: [ { label: "YouTube: Sustainable Whale Watching", ytId: "QODIimP08Go" } ] },
+  { placeId: "garachico", name: "Baseny El Caletón (Garachico)", cat: "Ocean & Baseny", drive: "35 min", diff: "Łatwa (uwaga na falę)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "SWuN9HNvuQ0", desc: "Ikoniczne baseny lawowe utworzone przez erupcję 1706 r. przy zamku San Miguel i zabytkowej starówce.", links: [ { label: "YouTube: Garachico Walking Tour", ytId: "aInNPjylb1k" } ] },
+  { placeId: "charco_laja", name: "Charco de la Laja (San Juan de la Rambla)", cat: "Ocean & Baseny", drive: "20 min!", diff: "Uwaga na fale północy!", cost: "0 €", status: "Wchodź tylko przy fali <1,5 m", badge: "warn", ytId: "QNRdCsk40Iw", desc: "Dziki wulkaniczny basen pod czarnym klifem — zaledwie 20 min od Santa Úrsula.", links: [] },
+  { placeId: "punta_teno", name: "Punta de Teno (Faro de Teno)", cat: "Ocean & Baseny", drive: "55 min + bus 369", diff: "Łatwa", cost: "Bus 369 ~1 €", status: "Sprawdź alerty TF-445 (obrywy!)", badge: "warn", ytId: "TW9ydOs6rZ0", desc: "Najdalej na zachód wysunięty cypel Teneryfy — biało-czerwona latarnia i widok na Los Gigantes z boku.", links: [ { label: "YouTube: Walking Tour 4K", ytId: "AHewvrdu4-I" } ] },
 
-  { name: "Loro Parque (Puerto de la Cruz)", cat: "Parki & Miasta", drive: "15 min!", diff: "Łatwa (5–6 h)", cost: "44 €/os. (12-latka = dorosły)", status: "Włączony do Wariantu A", badge: "ok", ytId: "90ZKjAUS28Q", desc: "Światowej klasy ogród zoologiczny 15 min od Waszego domu — genialny jako karta na pochmurny dzień na Północy.", links: [ { label: "YouTube (PL 4K, 2026)", ytId: "mtPHuyNIrkk" } ] },
-  { name: "Siam Park (Costa Adeje)", cat: "Parki & Miasta", drive: "70 min", diff: "Łatwa (5–6 h)", cost: "~44 € (lub Twin Ticket -10 €)", status: "Bank opcji (woda 24°C)", badge: "ok", ytId: "12tz5CIWZSE", desc: "Najlepszy park wodny świata w stylu tajskim — ekstremalne zjeżdżalnie (Tower of Power, Saifa, Singha).", links: [ { label: "YouTube: Ultimate Guide 2026", ytId: "eXYmpKKzd8Y" } ] },
-  { name: "San Cristóbal de La Laguna (UNESCO) & La Orotava", cat: "Parki & Miasta", drive: "10–20 min!", diff: "Łatwa (spacery)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "ffbDfPwcTTI", desc: "Najpiękniejsze kolonialne miasta wyspy z rzeźbionymi drewnianymi balkonami, ogrodami i kawiarniami.", links: [ { label: "YouTube: La Orotava Walk (2026)", ytId: "oVXITwM5DSI" } ] },
+  { placeId: "loro_parque", name: "Loro Parque (Puerto de la Cruz)", cat: "Parki & Miasta", drive: "15 min!", diff: "Łatwa (5–6 h)", cost: "44 €/os. (12-latka = dorosły)", status: "Włączony do Wariantu A", badge: "ok", ytId: "90ZKjAUS28Q", desc: "Światowej klasy ogród zoologiczny 15 min od Waszego domu — genialny jako karta na pochmurny dzień na Północy.", links: [ { label: "YouTube (PL 4K, 2026)", ytId: "mtPHuyNIrkk" } ] },
+  { placeId: "siam_park", name: "Siam Park (Costa Adeje)", cat: "Parki & Miasta", drive: "70 min", diff: "Łatwa (5–6 h)", cost: "~44 € (lub Twin Ticket -10 €)", status: "Bank opcji (woda 24°C)", badge: "ok", ytId: "12tz5CIWZSE", desc: "Najlepszy park wodny świata w stylu tajskim — ekstremalne zjeżdżalnie (Tower of Power, Saifa, Singha).", links: [ { label: "YouTube: Ultimate Guide 2026", ytId: "eXYmpKKzd8Y" } ] },
+  { placeId: "la_laguna", name: "San Cristóbal de La Laguna (UNESCO) & La Orotava", cat: "Parki & Miasta", drive: "10–20 min!", diff: "Łatwa (spacery)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "ffbDfPwcTTI", desc: "Najpiękniejsze kolonialne miasta wyspy z rzeźbionymi drewnianymi balkonami, ogrodami i kawiarniami.", links: [ { label: "YouTube: La Orotava Walk (2026)", ytId: "oVXITwM5DSI" } ] },
 
-  { name: "⛔ Cueva El Tancón (Puerto de Santiago)", cat: "⛔ Czarna Lista", drive: "70 min", diff: "ŚMIERTELNE ZAGROŻENIE", cost: "ZAKAZ KĄPIELI", status: "⛔ KATEGORYCZNY ZAKAZ", badge: "danger", ytId: null, desc: "Pułapka falowa — wielokrotne utonięcia turystów mimo pozornie spokojnego oceanu (efekt tłoka przy falach podwodnych). Nie skakać, nie pływać!", links: [ { label: "Ostrzeżenie: The Deadly Paradise", url: "https://blog.privateholiday.de/en/tenerife/el-tancon-cave-the-deadly-paradise.html" } ] },
-  { name: "⛔ Playa de Benijo (Anaga)", cat: "⛔ Czarna Lista", drive: "65 min", diff: "ZAMKNIĘTA (obrywy)", cost: "ZAKAZ WSTĘPU", status: "⛔ Zamknięta od 07.2024", badge: "danger", ytId: null, desc: "Niestabilne zbocze i spadające głazy — policja ewakuuje plażowiczów. Zamiast niej wybierz Playa de Almáciga lub Roque de las Bodegas.", links: [ { label: "Status zamkniętych plaż 2026 (PL)", url: "https://www.tenerifepulse.com/pl/blog/plages-fermees-tenerife-2026" } ] }
+  { placeId: "el_tancon", name: "⛔ Cueva El Tancón (Puerto de Santiago)", cat: "⛔ Czarna Lista", drive: "70 min", diff: "ŚMIERTELNE ZAGROŻENIE", cost: "ZAKAZ KĄPIELI", status: "⛔ KATEGORYCZNY ZAKAZ", badge: "danger", ytId: null, desc: "Pułapka falowa — wielokrotne utonięcia turystów mimo pozornie spokojnego oceanu (efekt tłoka przy falach podwodnych). Nie skakać, nie pływać!", links: [ { label: "Ostrzeżenie: The Deadly Paradise", url: "https://blog.privateholiday.de/en/tenerife/el-tancon-cave-the-deadly-paradise.html" } ] },
+  { placeId: "benijo", name: "⛔ Playa de Benijo (Anaga)", cat: "⛔ Czarna Lista", drive: "65 min", diff: "ZAMKNIĘTA (obrywy)", cost: "ZAKAZ WSTĘPU", status: "⛔ Zamknięta od 07.2024", badge: "danger", ytId: null, desc: "Niestabilne zbocze i spadające głazy — policja ewakuuje plażowiczów. Zamiast niej wybierz Playa de Almáciga lub Roque de las Bodegas.", links: [ { label: "Status zamkniętych plaż 2026 (PL)", url: "https://www.tenerifepulse.com/pl/blog/plages-fermees-tenerife-2026" } ] }
 ];
 
 const BOOKING_ITEMS = [
@@ -560,12 +694,12 @@ const GEAR_ITEMS = [
 ];
 
 const GUACHINCHES = [
-  { name: "Guachinche El Primero", loc: "Santa Úrsula (5 min)", note: "Historyczna instytucja! Własne młode wino, chrupiące churros de pescado, queso asado i carne fiesta." },
-  { name: "Guachinche El Churrasco", loc: "Calle la Canal 11, La Corujera (5 min · 4.6★)", note: "Legendarny grill na węglu, garbanzas i domowe wino. Uwaga: nieczynne pon–wt; w śr–czw do 17:00, pt–sob do 20:00!" },
-  { name: "Mojos y Brasas de Sergio", loc: "Ctra. Antigua Corujera 36, Santa Úrsula (5 min · 4.6★)", note: "Świetny grill i domowe sosy mojo; otwarte wt–sob także wieczorem (do 23:00), w nd do 16:30." },
-  { name: "Guachinche Casa Lito", loc: "Calle Tijarafe 35, Santa Úrsula (6 min)", note: "Ogromne porcje, bardzo niskie ceny. Otwarte w pon–wt (do 22:00!), zamknięte śr–czw." },
-  { name: "Restaurante El Calderito de la Abuela", loc: "Santa Úrsula (5 min)", note: "Idealny plan na niedzielny wieczór (7.02 po przylocie), gdy tradycyjne guachinches już zamknęły po obiedzie." },
-  { name: "Bodegas Monje (Winnica)", loc: "El Sauzal (10 min)", note: "Spektakularny taras nad oceanem i Teide — idealne wina Listán Negro o zachodzie słońca." }
+  { placeId: "g_primero",   name: "Guachinche El Primero", loc: "Santa Úrsula (5 min)", gmaps: "Guachinche+El+Primero,+Santa+Ursula", note: "Historyczna instytucja! Własne młode wino, chrupiące churros de pescado, queso asado i carne fiesta." },
+  { placeId: "g_churrasco", name: "Guachinche El Churrasco", loc: "Calle la Canal 11, La Corujera (5 min · 4.6★)", gmaps: "Guachinche+El+Churrasco,+Santa+Ursula", note: "Legendarny grill na węglu, garbanzas i domowe wino. Uwaga: nieczynne pon–wt; w śr–czw do 17:00, pt–sob do 20:00!" },
+  { placeId: "g_sergio",    name: "Mojos y Brasas de Sergio", loc: "Ctra. Antigua Corujera 36, Santa Úrsula (5 min · 4.6★)", gmaps: "Mojos+y+brasas+de+Sergio,+Santa+Ursula", note: "Świetny grill i domowe sosy mojo; otwarte wt–sob także wieczorem (do 23:00), w nd do 16:30." },
+  { placeId: "g_lito",      name: "Guachinche Casa Lito", loc: "Calle Tijarafe 35, Santa Úrsula (6 min)", gmaps: "Guachinche+Casa+Lito,+Santa+Ursula", note: "Ogromne porcje, bardzo niskie ceny. Otwarte w pon–wt (do 22:00!), zamknięte śr–czw." },
+  { placeId: "base",        name: "Restaurante El Calderito de la Abuela", loc: "Santa Úrsula (5 min)", gmaps: "El+Calderito+de+la+Abuela,+Santa+Ursula", note: "Idealny plan na niedzielny wieczór (7.02 po przylocie), gdy tradycyjne guachinches już zamknęły po obiedzie." },
+  { placeId: "g_monje",     name: "Bodegas Monje (Winnica)", loc: "El Sauzal (10 min)", gmaps: "Bodegas+Monje,+El+Sauzal", note: "Spektakularny taras nad oceanem i Teide — idealne wina Listán Negro o zachodzie słońca." }
 ];
 
 const DISHES = [
@@ -581,10 +715,16 @@ const DISHES = [
   { id: "f10", name: "Bienmesabe / Quesillo / Polvito Uruguayo", desc: "Kanaryjskie desery + lokalne młode wino z doliny La Orotava." }
 ];
 
-// STATE
+// ==========================================
+// STATE & MAP ENGINE
+// ==========================================
 let selectedVariants = { 1: "A", 2: "B", 3: "B", 4: "A", 5: "B", 6: "A", 7: "A", 8: "B" };
 let activeWeather = "all";
 let activeCat = "Wszystkie";
+let mapInstance = null;
+let mapLayerGroup = null;
+let markerRegistry = {};
+let activeMapMode = "all"; // 'all' | 'mix' | 'day-1'..'day-8'
 
 function loadChecked(key) {
   try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; }
@@ -600,7 +740,7 @@ function toggleTheme() {
 }
 
 function switchTab(tab) {
-  ["mixer", "catalog", "checklist", "food"].forEach(t => {
+  ["mixer", "map", "catalog", "checklist", "food"].forEach(t => {
     document.getElementById("panel-" + t).classList.toggle("hidden", t !== tab);
     const btn = document.getElementById("tab-" + t);
     const active = t === tab;
@@ -609,8 +749,248 @@ function switchTab(tab) {
       ? "tab-btn px-4 py-2.5 rounded-xl border border-sky-600 bg-sky-600 text-white text-xs sm:text-sm font-semibold cursor-pointer transition"
       : "tab-btn px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-sky-500 text-xs sm:text-sm font-semibold cursor-pointer transition";
   });
+  if (tab === "map") {
+    initMapIfNeeded();
+    setTimeout(() => {
+      if (mapInstance) mapInstance.invalidateSize();
+      renderMapContent();
+    }, 80);
+  }
 }
 
+function initMapIfNeeded() {
+  if (mapInstance) return;
+  const roadLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19
+  });
+  const topoLayer = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; OpenStreetMap, SRTM | OpenTopoMap', maxZoom: 17
+  });
+  const satLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    attribution: 'Tiles &copy; Esri', maxZoom: 18
+  });
+
+  mapInstance = L.map("tenerife-map", {
+    center: [28.29, -16.53],
+    zoom: 10,
+    layers: [roadLayer]
+  });
+
+  L.control.layers({
+    "🗺️ Mapa drogowa": roadLayer,
+    "⛰️ Górska Topo (szlaki)": topoLayer,
+    "🛰️ Satelita": satLayer
+  }, null, { collapsed: false }).addTo(mapInstance);
+
+  mapLayerGroup = L.layerGroup().addTo(mapInstance);
+}
+
+function createPinIcon(bgHex, label, size = 28) {
+  return L.divIcon({
+    className: "",
+    html: `<div class="custom-pin" style="background:${bgHex}; width:${size}px; height:${size}px;">${label}</div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -size / 2]
+  });
+}
+
+function pinColorForType(type) {
+  if (type === "base") return "#9333ea";
+  if (type === "A") return "#0284c7";
+  if (type === "B") return "#ea580c";
+  if (type === "food") return "#059669";
+  if (type === "danger") return "#dc2626";
+  return "#475569";
+}
+
+function buildPopupHtml(p) {
+  const safeName = p.name.replace(/'/g, "\\'");
+  return `
+    <div style="font-family: ui-sans-serif, system-ui, sans-serif; background:#0f172a; color:#f8fafc;">
+      ${p.ytId ? `
+        <div onclick="openVideoModal('${p.ytId}', '${safeName}', [])" style="position:relative; cursor:pointer; height:125px; background:#000; overflow:hidden;">
+          <img src="https://i.ytimg.com/vi/${p.ytId}/hqdefault.jpg" style="width:100%; height:100%; object-fit:cover; opacity:0.9;" />
+          <div style="position:absolute; inset:0; background:linear-gradient(to top, rgba(0,0,0,0.75), transparent); display:flex; align-items:center; justify-content:center;">
+            <span style="width:38px; height:38px; border-radius:999px; background:#dc2626; color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px; box-shadow:0 2px 8px rgba(0,0,0,0.5);">▶</span>
+          </div>
+        </div>
+      ` : ""}
+      <div style="padding:10px 12px;">
+        <div style="font-weight:700; font-size:13px; line-height:1.3; margin-bottom:4px;">${p.name}</div>
+        <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">🚗 Dojazd z Santa Úrsula: <strong style="color:#e2e8f0;">${p.drive}</strong></div>
+        <div style="font-size:11px; color:#cbd5e1; line-height:1.4; margin-bottom:10px;">${p.desc}</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          ${p.ytId ? `<button onclick="openVideoModal('${p.ytId}', '${safeName}', [])" style="background:#dc2626; color:#fff; border:none; border-radius:7px; padding:5px 9px; font-size:11px; font-weight:700; cursor:pointer;">▶ Wideo</button>` : ""}
+          <a href="${gmapsPlaceUrl(p.id)}" target="_blank" rel="noopener" style="background:#0284c7; color:#fff; text-decoration:none; border-radius:7px; padding:5px 9px; font-size:11px; font-weight:700;">📍 Google Maps ↗</a>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderMapModeBar() {
+  const bar = document.getElementById("map-mode-bar");
+  const modes = [
+    { id: "all", label: "Wszystkie punkty" },
+    { id: "mix", label: "⭐ Mój wybrany miks" },
+    ...DAYS_DATA.map(d => ({ id: `day-${d.id}`, label: `D${d.id} (${selectedVariants[d.id]})` }))
+  ];
+  bar.innerHTML = modes.map(m => `
+    <button onclick="setMapMode('${m.id}')"
+            class="px-2.5 py-1.5 rounded-lg border font-semibold cursor-pointer transition ${activeMapMode === m.id ? 'bg-sky-600 border-sky-600 text-white' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-sky-500'}">
+      ${m.label}
+    </button>
+  `).join("");
+}
+
+function setMapMode(mode) {
+  activeMapMode = mode;
+  renderMapModeBar();
+  renderMapContent();
+}
+
+function renderMapContent() {
+  if (!mapInstance || !mapLayerGroup) return;
+  mapLayerGroup.clearLayers();
+  markerRegistry = {};
+  const routePanel = document.getElementById("map-route-panel");
+  routePanel.classList.add("hidden");
+
+  if (activeMapMode === "all") {
+    const bounds = [];
+    Object.values(PLACES).forEach(p => {
+      const symbol = p.id === "base" ? "🏠" : p.id === "tfs" ? "✈" : p.type === "food" ? "🍷" : p.type === "danger" ? "!" : "•";
+      const size = (p.id === "base" || p.id === "tfs") ? 32 : 24;
+      const m = L.marker([p.lat, p.lng], { icon: createPinIcon(pinColorForType(p.type), symbol, size) })
+        .bindPopup(buildPopupHtml(p), { maxWidth: 280 })
+        .addTo(mapLayerGroup);
+      markerRegistry[p.id] = m;
+      bounds.push([p.lat, p.lng]);
+    });
+    if (bounds.length) mapInstance.fitBounds(bounds, { padding: [30, 30] });
+    return;
+  }
+
+  if (activeMapMode === "mix") {
+    const usedIds = new Set(["base", "tfs"]);
+    DAYS_DATA.forEach(d => {
+      const stops = d[selectedVariants[d.id]].route || [];
+      stops.forEach(id => usedIds.add(id));
+    });
+    const bounds = [];
+    usedIds.forEach(id => {
+      const p = PLACES[id];
+      if (!p) return;
+      const symbol = p.id === "base" ? "🏠" : p.id === "tfs" ? "✈" : p.type === "food" ? "🍷" : p.type === "danger" ? "!" : "★";
+      const m = L.marker([p.lat, p.lng], { icon: createPinIcon(pinColorForType(p.type), symbol, 28) })
+        .bindPopup(buildPopupHtml(p), { maxWidth: 280 })
+        .addTo(mapLayerGroup);
+      markerRegistry[p.id] = m;
+      bounds.push([p.lat, p.lng]);
+    });
+    if (bounds.length) mapInstance.fitBounds(bounds, { padding: [35, 35] });
+    return;
+  }
+
+  if (activeMapMode.startsWith("day-")) {
+    const dayNum = parseInt(activeMapMode.replace("day-", ""), 10);
+    const day = DAYS_DATA.find(d => d.id === dayNum);
+    if (!day) return;
+    const v = selectedVariants[day.id];
+    const data = day[v];
+    const stops = data.route || ["base"];
+    const coords = [];
+
+    stops.forEach((id, idx) => {
+      const p = PLACES[id];
+      if (!p) return;
+      coords.push([p.lat, p.lng]);
+      // Skip duplicate end marker if returning to start
+      if (idx === stops.length - 1 && id === stops[0] && stops.length > 1) return;
+      const label = idx === 0 ? (id === "base" ? "🏠" : "S") : String(idx);
+      const color = idx === 0 ? "#9333ea" : (v === "A" ? "#0284c7" : "#ea580c");
+      const m = L.marker([p.lat, p.lng], { icon: createPinIcon(color, label, 30) })
+        .bindPopup(buildPopupHtml(p), { maxWidth: 280 })
+        .addTo(mapLayerGroup);
+      markerRegistry[p.id] = m;
+    });
+
+    if (coords.length >= 2) {
+      L.polyline(coords, {
+        color: v === "A" ? "#0284c7" : "#ea580c",
+        weight: 4, opacity: 0.85, dashArray: "8, 6"
+      }).addTo(mapLayerGroup);
+      mapInstance.fitBounds(coords, { padding: [45, 45] });
+    }
+
+    // Route details panel under map
+    const gmapsAll = gmapsRouteUrl(stops);
+    routePanel.classList.remove("hidden");
+    routePanel.innerHTML = `
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 text-xs mb-1">
+            <span class="px-2 py-0.5 rounded font-mono font-bold ${v === 'A' ? 'bg-sky-600 text-white' : 'bg-orange-600 text-white'}">Dzień ${day.id} · ${day.date} · Wariant ${v}</span>
+            <button onclick="setDayVariant(${day.id}, '${v === 'A' ? 'B' : 'A'}'); renderMapModeBar(); renderMapContent();"
+                    class="px-2 py-0.5 rounded border border-slate-300 dark:border-slate-700 hover:border-sky-500 font-semibold cursor-pointer">
+              ⇄ Przełącz na Wariant ${v === 'A' ? 'B' : 'A'}
+            </button>
+          </div>
+          <h3 class="text-sm sm:text-base font-bold">${data.title}</h3>
+        </div>
+        <a href="${gmapsAll}" target="_blank" rel="noopener"
+           class="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
+          🚗 Otwórz całą trasę w Google Maps ↗
+        </a>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs pt-2 border-t border-slate-200 dark:border-slate-800">
+        ${stops.map((id, i) => {
+          const p = PLACES[id];
+          if (!p) return "";
+          return `
+            <button onclick="focusPlaceOnMap('${id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-sky-600 hover:text-white cursor-pointer transition">
+              <strong>${i === 0 ? 'Start' : i}.</strong> ${p.name}
+            </button>
+            ${i < stops.length - 1 ? '<span class="text-slate-400">→</span>' : ''}
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+}
+
+function showDayOnMap(dayId) {
+  activeMapMode = `day-${dayId}`;
+  switchTab("map");
+  renderMapModeBar();
+  setTimeout(() => {
+    renderMapContent();
+    document.getElementById("panel-map").scrollIntoView({ behavior: "smooth" });
+  }, 120);
+}
+
+function focusPlaceOnMap(placeId) {
+  const p = PLACES[placeId];
+  if (!p) return;
+  if (document.getElementById("panel-map").classList.contains("hidden")) {
+    activeMapMode = "all";
+    switchTab("map");
+    renderMapModeBar();
+    setTimeout(() => {
+      renderMapContent();
+      mapInstance.setView([p.lat, p.lng], 13, { animate: true });
+      if (markerRegistry[placeId]) markerRegistry[placeId].openPopup();
+    }, 150);
+  } else {
+    mapInstance.setView([p.lat, p.lng], 13, { animate: true });
+    if (markerRegistry[placeId]) markerRegistry[placeId].openPopup();
+  }
+}
+
+// ==========================================
+// VIDEO MODAL
+// ==========================================
 function openVideoModal(ytId, title, extraLinks = []) {
   const modal = document.getElementById("video-modal");
   document.getElementById("modal-title").textContent = title;
@@ -637,22 +1017,24 @@ function closeVideoModal() {
   modal.classList.add("hidden");
   modal.classList.remove("flex");
 }
-
-function closeModalOnBg(e) {
-  if (e.target.id === "video-modal") closeVideoModal();
-}
+function closeModalOnBg(e) { if (e.target.id === "video-modal") closeVideoModal(); }
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeVideoModal(); });
 
+// ==========================================
+// MIXER, CATALOG, CHECKLISTS RENDERERS
+// ==========================================
 function applyPreset(preset) {
   if (preset === "A") DAYS_DATA.forEach(d => selectedVariants[d.id] = "A");
   else if (preset === "B") DAYS_DATA.forEach(d => selectedVariants[d.id] = "B");
   else selectedVariants = { 1: "A", 2: "B", 3: "B", 4: "A", 5: "B", 6: "A", 7: "A", 8: "B" };
   renderMixer();
+  renderMapModeBar();
 }
 
 function setDayVariant(dayId, v) {
   selectedVariants[dayId] = v;
   renderMixer();
+  renderMapModeBar();
 }
 
 function setWeatherFilter(wf) {
@@ -677,7 +1059,7 @@ function copyPlanToClipboard() {
   });
   const total = sum + 670;
   lines.push("", `💰 Szacunek na miejscu (4 os.): atrakcje ~${sum} € | z autem (~270 €) i jedzeniem (~400 €): ~${total} € (~${Math.round(total/4)} €/os.)`);
-  lines.push(`🔗 Pełny planer z wideo: ${window.location.href}`);
+  lines.push(`🗺️ Interaktywna mapa, trasy i wideo: ${window.location.href}`);
   navigator.clipboard.writeText(lines.join("\n")).then(() => {
     const btn = document.getElementById("copy-plan-btn");
     const prev = btn.textContent;
@@ -700,6 +1082,7 @@ function renderMixer() {
     const matchesWeather = activeWeather === "all" || day.weatherTags.includes(activeWeather);
     const dimClass = matchesWeather ? "" : "opacity-40";
     const ringClass = (activeWeather !== "all" && matchesWeather) ? "ring-2 ring-sky-500" : "";
+    const gmapsDayUrl = gmapsRouteUrl(data.route || ["base"]);
 
     const riskCls = data.risk.includes("BARDZO")
       ? "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border-red-300 dark:border-red-800 font-bold"
@@ -729,7 +1112,6 @@ function renderMixer() {
       </div>
 
       <div class="p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-        <!-- Thumbnail with inline player trigger -->
         <div class="md:col-span-4">
           <button onclick="openVideoModal('${data.ytId}', 'Dzień ${day.id}: ${data.ytLabel.replace(/'/g, "\\'")}', [])"
                   class="yt-thumb-wrap group relative block w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-black aspect-video cursor-pointer text-left">
@@ -745,7 +1127,6 @@ function renderMixer() {
           </button>
         </div>
 
-        <!-- Content -->
         <div class="md:col-span-8 space-y-2.5">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <h3 class="text-base sm:text-lg font-bold leading-snug">${data.title}</h3>
@@ -765,12 +1146,20 @@ function renderMixer() {
             ${data.highlights.map(h => `<li>${h}</li>`).join("")}
           </ul>
 
-          <div class="pt-1 flex flex-wrap items-center gap-3 text-xs">
-            <button onclick="openVideoModal('${data.ytId}', 'Dzień ${day.id}: ${data.ytLabel.replace(/'/g, "\\'")}', [])"
-                    class="text-red-600 dark:text-red-400 font-semibold hover:underline cursor-pointer">
-              ▶ Obejrzyj wideo z tego dnia
+          <div class="pt-1.5 flex flex-wrap items-center gap-2 text-xs">
+            <button onclick="showDayOnMap(${day.id})"
+                    class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold cursor-pointer transition">
+              🗺️ Trasa na mapie
             </button>
-            <a href="${data.extraLink.url}" target="_blank" rel="noopener" class="text-sky-600 dark:text-sky-400 font-medium hover:underline">
+            <a href="${gmapsDayUrl}" target="_blank" rel="noopener"
+               class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-sky-500 bg-slate-100 dark:bg-slate-800 text-sky-700 dark:text-sky-400 font-semibold transition">
+              🚗 Nawiguj Google Maps ↗
+            </a>
+            <button onclick="openVideoModal('${data.ytId}', 'Dzień ${day.id}: ${data.ytLabel.replace(/'/g, "\\'")}', [])"
+                    class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold cursor-pointer transition">
+              ▶ Wideo
+            </button>
+            <a href="${data.extraLink.url}" target="_blank" rel="noopener" class="text-slate-600 dark:text-slate-400 hover:text-sky-500 hover:underline px-1">
               🔗 ${data.extraLink.label} ↗
             </a>
           </div>
@@ -811,7 +1200,7 @@ function renderCatalog() {
   });
 
   document.getElementById("catalog-count").textContent = `Wyświetlono: ${filtered.length} / ${CATALOG_DATA.length}`;
-  document.getElementById("catalog-grid").innerHTML = filtered.map((item, idx) => {
+  document.getElementById("catalog-grid").innerHTML = filtered.map(item => {
     const badgeCls = item.badge === "danger"
       ? "bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300 border-red-300 dark:border-red-800"
       : item.badge === "warn"
@@ -866,6 +1255,14 @@ function renderCatalog() {
                 ▶ Wideo
               </button>
             ` : ""}
+            <button onclick="focusPlaceOnMap('${item.placeId}')"
+                    class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold cursor-pointer">
+              📍 Mapa
+            </button>
+            <a href="${gmapsPlaceUrl(item.placeId)}" target="_blank" rel="noopener"
+               class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-sky-500 text-sky-700 dark:text-sky-400 font-medium">
+              Google Maps ↗
+            </a>
             ${(item.links || []).map(l =>
               l.ytId
                 ? `<button onclick="openVideoModal('${l.ytId}', '${safeName} — ${l.label.replace(/'/g, "\\'")}', [])" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:border-sky-500 border border-slate-200 dark:border-slate-700 text-sky-700 dark:text-sky-400 font-medium cursor-pointer">▶ ${l.label}</button>`
@@ -914,12 +1311,16 @@ function renderChecklists() {
   `).join("");
 
   document.getElementById("guachinches-list").innerHTML = GUACHINCHES.map(g => `
-    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-xs space-y-1.5">
       <div class="flex flex-wrap items-center justify-between gap-1">
         <strong class="text-sm">${g.name}</strong>
         <span class="text-slate-500 dark:text-slate-400 font-mono">${g.loc}</span>
       </div>
       <p class="text-slate-600 dark:text-slate-400">${g.note}</p>
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button onclick="focusPlaceOnMap('${g.placeId}')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer">📍 Na mapie</button>
+        <a href="https://www.google.com/maps/search/?api=1&query=${g.gmaps}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-700 text-sky-600 dark:text-sky-400 font-semibold hover:border-sky-500">🚗 Google Maps ↗</a>
+      </div>
     </div>
   `).join("");
 
@@ -947,6 +1348,7 @@ function toggleCheck(storeKey, id) {
 // INIT
 switchTab("mixer");
 setWeatherFilter("all");
+renderMapModeBar();
 renderCatalogPills();
 renderCatalog();
 renderChecklists();
