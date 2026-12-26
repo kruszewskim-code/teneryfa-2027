@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teneryfa 2027 (7–14 lut) — Planer Modułowy A/B i Katalog Foto/Wideo</title>
+  <meta name="description" content="Interaktywny plan wyjazdu na Teneryfę (7–14 lutego 2027, baza Santa Úrsula): Wariant A (Klasyki), Wariant B (Na Krawędzi), kalkulator kosztów i katalog z miniaturami oraz odtwarzaczem wideo." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            lava: { 500: '#f97316', 600: '#ea580c' },
+            ocean: { 500: '#0ea5e9', 600: '#0284c7' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .yt-thumb-wrap:hover img { transform: scale(1.04); }
+    .yt-thumb-wrap img { transition: transform 0.35s ease; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen transition-colors duration-200">
+
+  <!-- TOP BAR -->
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- HERO HEADER -->
+    <header class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 shadow-sm p-4 sm:p-6 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-0.5 rounded-full font-semibold bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">7–14 lutego 2027</span>
+            <span class="px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">4 osoby (3 dorosłych + 12-latka)</span>
+            <span class="px-2.5 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-300">🌑 Nów Księżyca 6.02 — TOP Astro!</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Teneryfa 2027 — Planer Modułowy A ↔ B</h1>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            Baza: <strong class="text-slate-800 dark:text-slate-200">Santa Úrsula (Północ, dolina La Orotava)</strong> · Loty: <strong>WAW 10:45 → TFS 15:50</strong> (nd 7.02) / <strong>TFS 16:35 → WAW 23:10</strong> (nd 14.02) · 1 wynajęte auto (TFS)
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="toggleTheme()" id="theme-btn"
+                  class="px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:border-sky-500 transition cursor-pointer">
+            ☀️ Tryb jasny
+          </button>
+          <a href="https://www.tenerifeon.es/en/updates-and-news" target="_blank" rel="noopener"
+             class="px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:border-sky-500 text-sky-700 dark:text-sky-400 transition">
+            Alerty Tenerife ON ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- PILNY BANER P0 -->
+      <div class="rounded-xl border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/30 p-3.5 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="font-bold text-amber-800 dark:text-amber-300">⚠️ PILNE P0 (okna 56 dni naprzód):</span>
+          <span class="text-slate-800 dark:text-slate-200"> Pozwolenia <strong>Tenerife ON</strong> na szczyt Teide (<strong>PNT 10</strong>, 15 € / &lt;14 lat gratis), piesze wejście (<strong>PNT 07</strong>, 6–10 €) i las <strong>El Pijaral</strong> (0 €) na 7–14.02.2027 właśnie się otwierają / są otwarte!</span>
+        </div>
+        <button onclick="switchTab('checklist')" class="shrink-0 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs cursor-pointer transition">
+          Checklist P0 →
+        </button>
+      </div>
+    </header>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="flex gap-2 overflow-x-auto whitespace-nowrap pb-1" role="tablist">
+      <button id="tab-mixer" role="tab" aria-selected="true" onclick="switchTab('mixer')"
+              class="tab-btn px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition">
+        1. Mikser Modułowy (A ↔ B)
+      </button>
+      <button id="tab-catalog" role="tab" aria-selected="false" onclick="switchTab('catalog')"
+              class="tab-btn px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition">
+        2. Katalog Foto &amp; Wideo (28)
+      </button>
+      <button id="tab-checklist" role="tab" aria-selected="false" onclick="switchTab('checklist')"
+              class="tab-btn px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition">
+        3. Rezerwacje P0 &amp; Sprzęt
+      </button>
+      <button id="tab-food" role="tab" aria-selected="false" onclick="switchTab('food')"
+              class="tab-btn px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold cursor-pointer transition">
+        4. Guachinches &amp; Kuchnia
+      </button>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- TAB 1: MIKSER MODULOWY A <-> B             -->
+    <!-- ========================================== -->
+    <section id="panel-mixer" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Presets + Weather -->
+        <div class="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-bold">Wybierz preset lub miksuj dni indywidualnie (baza Santa Úrsula)</h2>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="applyPreset('A')" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-sky-500 text-xs font-semibold cursor-pointer transition">
+                100% Wariant A (Klasyki)
+              </button>
+              <button onclick="applyPreset('B')" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-orange-500 text-xs font-semibold cursor-pointer transition">
+                100% Wariant B (Krawędź)
+              </button>
+              <button onclick="applyPreset('MIX')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer transition">
+                ⭐ Miks Pareto 50/50
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-slate-500 dark:text-slate-400 font-medium">Doradca pogodowy:</span>
+            <button onclick="setWeatherFilter('all')" data-wf="all" class="wf-btn px-3 py-1 rounded-full border cursor-pointer transition">Wszystkie dni</button>
+            <button onclick="setWeatherFilter('clear_mountains')" data-wf="clear_mountains" class="wf-btn px-3 py-1 rounded-full border cursor-pointer transition">☀️ Czysto w górach (Teide / Loty)</button>
+            <button onclick="setWeatherFilter('north_clouds')" data-wf="north_clouds" class="wf-btn px-3 py-1 rounded-full border cursor-pointer transition">☁️ Chmury na Północy</button>
+            <button onclick="setWeatherFilter('calm_ocean')" data-wf="calm_ocean" class="wf-btn px-3 py-1 rounded-full border cursor-pointer transition">🌊 Spokojny ocean (&lt;1.2 m)</button>
+          </div>
+        </div>
+
+        <!-- Live KPI + Copy WhatsApp -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between space-y-3">
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Kalkulator Live (4 os.)</span>
+            <span id="kpi-ratio" class="font-mono font-bold text-slate-900 dark:text-slate-100">4 dni A · 4 dni B</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="rounded-xl bg-slate-100 dark:bg-slate-800/70 p-2.5">
+              <div class="text-xs text-slate-500 dark:text-slate-400">Atrakcje / bilety</div>
+              <div id="kpi-attractions" class="text-lg font-extrabold font-mono tabular-nums mt-0.5">— €</div>
+            </div>
+            <div class="rounded-xl bg-slate-100 dark:bg-slate-800/70 p-2.5">
+              <div class="text-xs text-slate-500 dark:text-slate-400">Razem (+auto+jedz.)</div>
+              <div id="kpi-total" class="text-lg font-extrabold font-mono tabular-nums mt-0.5 text-sky-600 dark:text-sky-400">— €</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="kpi-per-person" class="text-xs text-slate-500 dark:text-slate-400">~— € / os.</span>
+            <button onclick="copyPlanToClipboard()" id="copy-plan-btn"
+                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer transition">
+              📋 Kopiuj plan na czat
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Days List -->
+      <div id="days-list" class="space-y-4"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: KATALOG FOTO & WIDEO                -->
+    <!-- ========================================== -->
+    <section id="panel-catalog" class="hidden space-y-4">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+          <input id="catalog-search" type="text" oninput="renderCatalog()"
+                 placeholder="Szukaj atrakcji (np. Teide, kanioning, Taborno, urbex, wieloryby, 12-latka, Tajao)..."
+                 class="w-full sm:max-w-md px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-sky-500" />
+          <div id="catalog-count" class="text-xs text-slate-500 dark:text-slate-400 font-mono"></div>
+        </div>
+        <div id="catalog-pills" class="flex flex-wrap gap-1.5 text-xs"></div>
+      </div>
+
+      <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: CHECKLISTA P0 & SPRZET              -->
+    <!-- ========================================== -->
+    <section id="panel-checklist" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold">Checklista Rezerwacji (2026/2027)</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Odhaczaj na telefonie/laptopie (zapisuje się lokalnie)</p>
+            </div>
+            <span id="booking-progress" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">0/11</span>
+          </div>
+          <div id="booking-list" class="space-y-2"></div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold">Sprzęt (Zimowe Teide + Kanioning + Jaskinie)</h2>
+              <p class="text-xs text-amber-600 dark:text-amber-400 font-medium">Pozycje [KONTROLA TEIDE] są sprawdzane przez strażników!</p>
+            </div>
+            <span id="gear-progress" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">0/11</span>
+          </div>
+          <div id="gear-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: GUACHINCHES & KUCHNIA               -->
+    <!-- ========================================== -->
+    <section id="panel-food" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3">
+          <div class="border-b border-slate-200 dark:border-slate-800 pb-3">
+            <h2 class="text-base font-bold">Sprawdzone Guachinches (3–10 min od Santa Úrsula)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Luty to szczyt sezonu młodego wina! Zabieraj gotówkę i sprawdzaj dni zamknięcia.</p>
+          </div>
+          <div id="guachinches-list" class="space-y-2.5"></div>
+          <div class="pt-2 flex flex-wrap gap-2 text-xs">
+            <a href="https://guachinchetenerife.com/en/guachinches-santa-ursula/" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-sky-600 dark:text-sky-400 font-medium hover:underline">
+              7 najlepszych Guachinches Santa Úrsula ↗
+            </a>
+            <a href="https://descubrecanarias.com/en/guides/guachinches-in-tenerife-the-ultimate-island-food-route" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-sky-600 dark:text-sky-400 font-medium hover:underline">
+              14 Authentic Guachinches Route (2026) ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold">10 smaków Teneryfy do odhaczenia</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Pełny kanon kanaryjski (z opcjami dla 12-latki)</p>
+            </div>
+            <span id="food-progress" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">0/10</span>
+          </div>
+          <div id="dishes-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-500 dark:text-slate-500 pt-4 pb-6 border-t border-slate-200 dark:border-slate-800">
+      Plan wyjazdu na Teneryfę (7–14 lutego 2027) · Ceny i zasady pozwoleń zweryfikowane na grudzień 2026 · Wersja publiczna (bez danych osobowych i kodów rezerwacji).
+    </footer>
+  </div>
+
+  <!-- YOUTUBE LIGHTBOX MODAL -->
+  <div id="video-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6" onclick="closeModalOnBg(event)">
+    <div class="w-full max-w-4xl rounded-2xl bg-slate-900 border border-slate-700 overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+        <h3 id="modal-title" class="text-sm sm:text-base font-bold text-white truncate pr-4">Podgląd wideo</h3>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="modal-yt-link" href="#" target="_blank" rel="noopener"
+             class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-xs text-sky-400 font-medium">
+            Otwórz w YouTube ↗
+          </a>
+          <button onclick="closeVideoModal()" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-red-600 text-white text-xs font-bold cursor-pointer">
+            ✕ Zamknij
+          </button>
+        </div>
+      </div>
+      <div class="relative w-full bg-black" style="padding-top: 56.25%;">
+        <iframe id="modal-iframe" class="absolute inset-0 w-full h-full" src="" title="YouTube video player"
+                frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen></iframe>
+      </div>
+      <div id="modal-extra-links" class="px-4 py-3 bg-slate-950 flex flex-wrap items-center gap-2 text-xs text-slate-300"></div>
+    </div>
+  </div>
+
+<script>
+const DAYS_DATA = [
+  {
+    id: 1, date: "Nd 07.02", moon: "1% (dzień po nowiu)",
+    weatherTags: ["all", "north_clouds", "clear_mountains", "calm_ocean"],
+    A: {
+      title: "Przylot, przejazd na Północ i pierwsze Guachinche",
+      drive: "TFS → Santa Úrsula (~60 min)",
+      cost4: 0, risk: "Niskie", ytId: "oVXITwM5DSI", ytLabel: "Dolina La Orotava (4K)",
+      split: null,
+      highlights: [
+        "15:50 lądowanie na TFS → odbiór auta (CICAR/AutoReisen) → przejazd TF-1/TF-5 na Północ.",
+        "18:15 zameldowanie w bazie w Santa Úrsula i zachód słońca nad oceanem i Teide.",
+        "19:30 pierwsza kolacja w Santa Úrsula (Mojos y Brasas de Sergio / El Calderito de la Abuela)."
+      ],
+      extraLink: { label: "Przewodnik Guachinches Santa Úrsula", url: "https://guachinchetenerife.com/en/guachinches-santa-ursula/" }
+    },
+    B: {
+      title: "Przylot, przejazd na Północ i kalibracja pod Teide Full Gas",
+      drive: "TFS → Santa Úrsula (~60 min)",
+      cost4: 0, risk: "Niskie", ytId: "CXW4a8aqN2o", ytLabel: "Teide zimą (4K)",
+      split: null,
+      highlights: [
+        "15:50 lądowanie na TFS → odbiór auta → szybkie zakupy prowiantu górskiego po drodze.",
+        "18:00 check-in w Santa Úrsula, weryfikacja alertów Tenerife ON (lód/wiatr na PNT 07/10) i Windy.com.",
+        "19:30 kolacja w La Corujera + pakowanie obowiązkowego zestawu zimowego na Teide (czołówki, NRC, rękawiczki)."
+      ],
+      extraLink: { label: "Alerty szlaków Tenerife ON", url: "https://www.tenerifeon.es/en/updates-and-news" }
+    }
+  },
+  {
+    id: 2, date: "Pon 08.02", moon: "2% (TOP ASTRO!)",
+    weatherTags: ["all", "clear_mountains"],
+    A: {
+      title: "MODUŁ TEIDE: Kolejka + Szczyt 3715 m + Roques de García + Stargazing",
+      drive: "55 min (TF-21 przez las sosnowy)",
+      cost4: 353, risk: "Niskie (zimno na 3555 m!)", ytId: "ETd9KnzsdUU", ytLabel: "Teide by Night 4K Milky Way",
+      split: null,
+      highlights: [
+        "08:00 wyjazd z bazy; przystanki Mirador de La Bermeja i La Tarta nad morzem chmur.",
+        "09:15–12:00 Teleférico del Teide + szczyt PNT 10 (z pozwoleniem) lub Mirador de Pico Viejo (bez pozwolenia).",
+        "12:30–16:45 pętla Roques de García (3,5 km) + Minas de San José + zachód słońca na Mirador de Samara.",
+        "19:30–21:30 Stargazing w bezksiężycową noc (2% Księżyca!) — z teleskopem (35 €/os.) lub samodzielnie."
+      ],
+      extraLink: { label: "Teide Permits 2026 Guide", url: "https://packtolife.com/teide-national-park-2026-authentic-guide/" }
+    },
+    B: {
+      title: "MODUŁ TEIDE FULL GAS (Podział #1): Pieszo 3715 m vs Alto de Guajara + Nocna Lawa",
+      drive: "55–65 min (1 auto bez kolizji!)",
+      cost4: 110, risk: "Wysokie (wysokość, mróz, lód)", ytId: "t1sJuF1Af-g", ytLabel: "Pieszo na Pico del Teide (2026)",
+      split: "PODZIAŁ NA 1 AUTO: 07:10 zrzut Ekipy Full Gas na Montaña Blanca → Ekipa 2 jedzie 10 min dalej pod Parador i idzie na Alto de Guajara (2715 m, 10,5 km, +650 m, bez pozwoleń, najlepszy widok na Teide!). O 15:30 Ekipa 2 odbiera pierwszą spod kolejki Teleférico (zjazd kolejką oszczędza 3 h i kolana).",
+      highlights: [
+        "Ekipa 1 (Full Gas): PNT 07 Montaña Blanca → Altavista → PNT 10 Szczyt 3715 m (+1370 m up) lub PNT 09 Pico Viejo.",
+        "Ekipa 2 (12-latka + 1 dorosły): pętla Alto de Guajara 2715 m (ruiny obserwatorium z 1910 r.) lub Roques de García + Observatorio.",
+        "18:15 wspólny zachód słońca + 19:30 nocny spacer z czołówkami (czerwone światło!) w głąb Minas de San José przy 2% Księżyca."
+      ],
+      extraLink: { label: "YouTube (PL 4K): Alto de Guajara", url: "https://www.youtube.com/watch?v=Ipel3kI1IQs" }
+    }
+  },
+  {
+    id: 3, date: "Wt 09.02", moon: "7% (super astro)",
+    weatherTags: ["all", "clear_mountains", "calm_ocean"],
+    A: {
+      title: "MODUŁ ANAGA + LA LAGUNA (UNESCO): Zaczarowany Las i Wybrzeże Taganany",
+      drive: "35–60 min (wyjazd przed 8:30!)",
+      cost4: 0, risk: "Niskie (ślisko w lesie)", ytId: "Z9s51EP4Sgo", ytLabel: "El Pijaral Anaga (PL 8K)",
+      split: null,
+      highlights: [
+        "09:00–12:30 trekking w lesie wawrzynowym: El Pijaral (darmowe pozwolenie) albo PR-TF 10 przez jaskiniową Chinamadę / Tunel de las Hadas.",
+        "13:00–15:00 obiad nad oceanem w Taganana / Playa de Almáciga (uwaga: Playa de Benijo jest zamknięta!).",
+        "16:00–18:30 kolonialna starówka San Cristóbal de La Laguna (UNESCO) + kawa barraquito.",
+        "19:30 kolacja w Guachinche Casa Lito lub El Primero w Santa Úrsula."
+      ],
+      extraLink: { label: "YouTube: La Laguna 4K Walk (2026)", url: "https://www.youtube.com/watch?v=ffbDfPwcTTI" }
+    },
+    B: {
+      title: "MODUŁ ADRENALINA #1: Kanioning Barranco de los Arcos (20 min!) + Urbex Gordejuela",
+      drive: "20 min (Aguamansa) + 15 min (Rambla de Castro)",
+      cost4: 276, risk: "Kontrolowane (instruktor) / Fale", ytId: "Wp3eEZbXemw", ytLabel: "Kanioning Barranco de los Arcos",
+      split: null,
+      highlights: [
+        "09:30–14:30 kanioning dla całej czwórki w pomarańczowym wulkanicznym wąwozie Barranco de los Arcos (7–8 zjazdów na linie do 22 m — wybierz operatora 12+ lat!).",
+        "14:45 sycący obiad w La Orotava (Bodegón El Cubano) lub Santa Úrsula.",
+        "16:30–18:30 szlak Rambla de Castro pod dramatyczne Ruinas de Gordejuela (1903 r. — nie wchodzić do środka!) + kąpiel w Charco de la Laja (tylko przy fali <1,5 m!)."
+      ],
+      extraLink: { label: "YouTube: Rambla de Castro & Gordejuela (2026)", url: "https://www.youtube.com/watch?v=Zv624KtQ3Sc" }
+    }
+  },
+  {
+    id: 4, date: "Śr 10.02", moon: "14%",
+    weatherTags: ["all", "north_clouds"],
+    A: {
+      title: "MODUŁ LORO PARQUE + PUERTO DE LA CRUZ (Regeneracja / Karta na chmury)",
+      drive: "15 min od Santa Úrsula!",
+      cost4: 182, risk: "Brak", ytId: "90ZKjAUS28Q", ytLabel: "Loro Parque 2026 Complete Guide",
+      split: null,
+      highlights: [
+        "09:30–15:30 Loro Parque: Planet Penguin, Katandra Treetops, AquaViva, tunel rekinów, pokazy (44 €/os. + ~6 € parking).",
+        "16:00–18:30 spokojny spacer po dzielnicy murali La Ranilla, czarnej Playa Jardín i basenach Lago Martiánez.",
+        "19:30 kolacja w Mojos y Brasas de Sergio (Santa Úrsula)."
+      ],
+      extraLink: { label: "YouTube (PL 4K): Loro Parque 2026", url: "https://www.youtube.com/watch?v=mtPHuyNIrkk" }
+    },
+    B: {
+      title: "MODUŁ DZIKA ANAGA: Grań Roque de Taborno + Pętla Afur–Tamadite–Taganana",
+      drive: "55 min (wąskie górskie serpentyny)",
+      cost4: 0, risk: "Średnie/Wysokie (ekspozycja, glina)", ytId: "ED0K2nqfELc", ytLabel: "Epic Coastal Hike Afur–Taganana",
+      split: null,
+      highlights: [
+        "09:00–10:45 bardzo eksponowana pętla wokół skalnej iglicy Roque de Taborno ('Matterhorn Teneryfy', 4 km — odpuść w ulewę/wiatr >45 km/h!).",
+        "11:15–16:15 pętla PR-TF 8: Afur → bezludna Playa de Tamadite (zakaz kąpieli przy fali!) → klify nad oceanem → obiad w Tagananie → powrót przez Cumbrecilla (14 km, +900 m).",
+        "Alternatywa B2: Chamorga → Faro de Anaga → odcięta wioska Roque Bermejo (11 km) lub Playa de Antequera + powrót wodną taksówką."
+      ],
+      extraLink: { label: "YouTube: Roque de Taborno (2025)", url: "https://www.youtube.com/watch?v=QIFu2BZ6DbE" }
+    }
+  },
+  {
+    id: 5, date: "Czw 11.02", moon: "22%",
+    weatherTags: ["all", "calm_ocean", "north_clouds"],
+    A: {
+      title: "MODUŁ MASCA & LOS GIGANTES: Wąwóz + Łódź LUB Etyczny Rejs na Wieloryby",
+      drive: "60–70 min (Zachód / Południe)",
+      cost4: 160, risk: "Średnie (wąwóz/fala) / Niskie (rejs)", ytId: "hxXDuCq9sOc", ytLabel: "Whale Watching Los Gigantes (12.2026)",
+      split: null,
+      highlights: [
+        "Opcja A1 (aktywna, śr–sob): parking Santiago del Teide → obowiązkowy bus 355 → zejście Barranco de Masca (5 km, -600 m) → łódź pod klifami do Los Gigantes (~240 € za 4 os.).",
+        "Opcja A2 (pewniak pogodowy): 3 h rejs Blue Boat z Los Gigantes na dzikie grindwale i delfiny (~160 € za 4 os.) + kąpiel pod Masca + punkty widokowe nad wioską Masca i plaża Playa de la Arena.",
+        "Wieczorem powrót autostradą TF-1 na Północ."
+      ],
+      extraLink: { label: "Zasady Masca 2026 (EN)", url: "https://hiking-tenerife.com/en/masca-gorge-hike/" }
+    },
+    B: {
+      title: "MODUŁ ADRENALINA #2: Paralotnia Tandem (Izaña 2200 m / Taucho) + Regeneracja",
+      drive: "40 min (Izaña) lub 70 min (Taucho)",
+      cost4: 540, risk: "Kontrolowane (piloci, wiek 5+)", ytId: "fNgJDpbuoKM", ytLabel: "Paralotnia Izaña → Puerto (2025)",
+      split: null,
+      highlights: [
+        "Rano/przedpołudnie: lot tandemowy dla całej czwórki! Hit: start z Izaña (2200 m pod Teide → 40 min lotu nad chmurami do Puerto de la Cruz, ~145 €/os.) lub pewniak pogodowy Taucho (800 m → Costa Adeje, ~110 €/os.).",
+        "Popołudnie regeneracyjne (bez wyrypy!): przy Izaña → płaska pętla wulkanu Chinyero + zachód słońca w winnicy Bodegas Monje; przy Taucho → dzika zatoka Playa de Diego Hernández (20 min pieszo od La Caleta)."
+      ],
+      extraLink: { label: "YouTube: Taucho Paragliding 4K (2025)", url: "https://www.youtube.com/watch?v=lWfVj2T1NSs" }
+    }
+  },
+  {
+    id: 6, date: "Pt 12.02", moon: "32%",
+    weatherTags: ["all", "calm_ocean", "clear_mountains"],
+    A: {
+      title: "MODUŁ PÓŁNOCNY ZACHÓD: Cueva del Viento + Icod + El Caletón + La Orotava",
+      drive: "10–35 min (wszystko pod ręką!)",
+      cost4: 84, risk: "Niskie", ytId: "wjEuOttvdlU", ytLabel: "Cueva del Viento — Największa Rura Lawowa UE",
+      split: null,
+      highlights: [
+        "09:30 Cueva del Viento (Icod): 2 h w kaskach z czołówkami w najdłuższym tunelu lawowym UE (25 €/dor., 8,5 €/12-latka!).",
+        "12:00 tysiącletnie Drago Milenario w Icod → 13:30 kąpiel w naturalnych basenach lawowych El Caletón w Garachico.",
+        "16:00–18:30 zabytkowa La Orotava (Casa de los Balcones, Jardines Victoria, młyn gofio).",
+        "19:00 piątkowa kolacja w Guachinche El Churrasco lub winnicy Bodegas Monje."
+      ],
+      extraLink: { label: "YouTube: El Caletón & Garachico 4K (12.2026)", url: "https://www.youtube.com/watch?v=SWuN9HNvuQ0" }
+    },
+    B: {
+      title: "MODUŁ NA KRAWĘDZI (Podział #2): Ventanas de Güímar / Carrizales vs Jaskinia & Kajaki",
+      drive: "30–70 min",
+      cost4: 260, risk: "BARDZO WYSOKIE (Ventanas ZAMKNIĘTY!)", ytId: "Lhuh-4Qt1gs", ytLabel: "Las Ventanas de Güímar (PL)",
+      split: "PODZIAŁ #2: Dorośli wybierają albo (2A-1) surowe tunele wodne Ventanas de Güímar [OFICJALNIE ZAMKNIĘTY, 50 cm nad przepaścią — TYLKO dorośli, sucho, kask+czołówka!], albo (2A-2) 100% legalny mokry kanioning Barranco de los Carrizales (16+, 7 h). Równolegle Ekipa z 12-latką robi Cueva del Viento (Icod) + kajaki morskie pod klifami Los Gigantes!",
+      highlights: [
+        "Ekipa Dorosłych: Las Ventanas de Güímar ('1000 Okien', 15 km, rano 07:30–13:30) LUB mokry kanioning Carrizales (16+, ~95 €/os.).",
+        "Ekipa z 12-latką (lub cała 4-ka, jeśli rezygnujecie z zakazu): Cueva del Viento + kajaki morskie pod 600 m klifami Los Gigantes (35–45 €/os.)."
+      ],
+      extraLink: { label: "YouTube: Mokry kanioning Carrizales (Drone)", url: "https://www.youtube.com/watch?v=lRzSKJgL__s" }
+    }
+  },
+  {
+    id: 7, date: "Sob 13.02", moon: "42%",
+    weatherTags: ["all", "north_clouds", "clear_mountains"],
+    A: {
+      title: "MODUŁ CHINYERO + PUNTA DE TENO: Najmłodsza Lawa i Koniec Świata",
+      drive: "50–60 min",
+      cost4: 8, risk: "Niskie (sprawdź alert TF-445!)", ytId: "TW9ydOs6rZ0", ytLabel: "Punta de Teno 4K (2026)",
+      split: null,
+      highlights: [
+        "09:30–12:30 pętla wokół wulkanu Chinyero (6,5–9 km, +200 m) — czarna lawa z 1909 r. i zielone sosny z Teide w tle.",
+        "13:15–16:30 Buenavista del Norte + bus TITSA 369 (~1 €) pod latarnię Faro de Teno (Plan B przy zamkniętej TF-445: Rambla de Castro + Charco de la Laja).",
+        "18:30 pożegnalna kolacja w ulubionym guachinche z całego tygodnia."
+      ],
+      extraLink: { label: "YouTube: Chinyero Volcano Loop 4K", url: "https://www.youtube.com/watch?v=sPDWXkRk6xk" }
+    },
+    B: {
+      title: "MODUŁ KSIĘŻYCOWY GRZBIET: Paisaje Lunar (Vilaflor) + Dzikie Południe",
+      drive: "85 min przez przełęcz Teide (TF-21)",
+      cost4: 0, risk: "Niskie/Średnie (⛔ NIE wchodzić do El Tancón!)", ytId: "sJauA2Eazyo", ytLabel: "Paisaje Lunar Hike (2025)",
+      split: null,
+      highlights: [
+        "09:30–14:00 trekking z najwyższego miasteczka Hiszpanii (Vilaflor 1400 m) do księżycowych stożków tufowych Paisaje Lunar (13 km, +650 m).",
+        "14:30 obiad z górskim winem Abona i królikiem/koźliną w Vilaflor.",
+        "16:30–18:30 dzikie, bezludne pole lawowe Malpaís de Rasca lub naturalne kotły Piscina Natural de Los Abrigos. (Uwaga: kategoryczny ZAKAZ kąpieli w śmiertelnej jaskini El Tancón!)"
+      ],
+      extraLink: { label: "Ostrzeżenie: Cueva El Tancón", url: "https://blog.privateholiday.de/en/tenerife/el-tancon-cave-the-deadly-paradise.html" }
+    }
+  },
+  {
+    id: 8, date: "Nd 14.02", moon: "52% (I kwadra)",
+    weatherTags: ["all", "north_clouds", "clear_mountains", "calm_ocean"],
+    A: {
+      title: "FINAŁ PO DRODZE NA TFS (10:00–14:15): Candelaria + Arco de Tajao + El Médano",
+      drive: "Santa Úrsula → TFS (łącznie ~70 min jazdy)",
+      cost4: 0, risk: "Brak (bagaże w bagażniku poza widokiem)", ytId: "q3QWMr24tR4", ytLabel: "Arco de Tajao — Ukryty Most Skalny (2026)",
+      split: null,
+      highlights: [
+        "09:45 wymeldowanie z bazy w Santa Úrsula.",
+        "10:30 Candelaria (bazylika i 9 posągów wodzów Guanczów nad oceanem) → 11:45 naturalny kamienny łuk Arco de Tajao (12 min od TFS!).",
+        "12:45 ostatni obiad przy promenadzie w El Médano pod wulkanem Montaña Roja → 14:15 zwrot auta na TFS → 16:35 wylot do WAW."
+      ],
+      extraLink: { label: "Blog PL: Nieoczywiste miejsca Teneryfy", url: "https://www.zlaptrop.com/2019/12/25/teneryfa-co-zobaczyc-poza-utartym-szlakiem/" }
+    },
+    B: {
+      title: "FINAŁ URBEX PO DRODZE NA TFS (10:00–14:15): Miasto Duchów Abades + Arco de Tajao",
+      drive: "Santa Úrsula → Abades → Tajao → TFS",
+      cost4: 0, risk: "Średnie (gruz/szkło w ruinach Abades)", ytId: "lzfSxk1rAeQ", ytLabel: "Sanatorio de Abona Ghost Town 4K",
+      split: null,
+      highlights: [
+        "09:45 wymeldowanie → 10:40–12:00 urbex w Sanatorio de Abona (Abades) — 40+ opuszczonych budynków kolonii trędowatych z 1943 r. + stara latarnia Punta de Abona (tylko 15 min od TFS!).",
+        "12:15–13:00 dziki naturalny most skalny Arco de Tajao (12 min od TFS).",
+        "13:15–14:05 ostatnie tapas i spacer pod wulkanem Montaña Roja (El Médano) → 14:15 zwrot auta na TFS → 16:35 wylot do WAW."
+      ],
+      extraLink: { label: "Fotorelacja PL: Sanatorio de Abona", url: "https://poznajteneryfe.pl/post/2023/abades-sanatorio-de-abona" }
+    }
+  }
+];
+
+const CATALOG_DATA = [
+  { name: "Pico del Teide (3715 m) — pieszo PNT 07 + 10", cat: "Wulkany & Astro", drive: "55 min", diff: "Bardzo trudna (14+)", cost: "PNT 07: 6–10 €, PNT 10: 15 € (<14 lat 0 €)", status: "Pozwolenie + kontrola sprzętu!", badge: "warn", ytId: "t1sJuF1Af-g", desc: "Dach Hiszpanii pieszo z Montaña Blanca (+1370 m). W lutym obowiązkowy sprzęt zimowy (buty, długie spodnie, polar, czapka, rękawiczki, NRC, czołówka).", links: [ { label: "YouTube: Night Climb", ytId: "UkUmF-b-J5s" }, { label: "Poradnik 2026 (EN)", url: "https://packtolife.com/teide-national-park-2026-authentic-guide/" } ] },
+  { name: "Teleférico del Teide + Mirador Pico Viejo", cat: "Wulkany & Astro", drive: "55 min", diff: "Łatwa (wszyscy)", cost: "~40–42 € góra+dół", status: "Zależna od wiatru", badge: "ok", ytId: "rcr-WcHyY1g", desc: "8-minutowy wjazd na 3555 m n.p.m. Szlak na punkt widokowy krateru Pico Viejo (PNT 12) nie wymaga pozwolenia.", links: [ { label: "YouTube: Teide Winter Snow 4K", ytId: "CXW4a8aqN2o" } ] },
+  { name: "Alto de Guajara (2715 m)", cat: "Wulkany & Astro", drive: "65 min", diff: "Średnia/Trudna (10+)", cost: "0 € (bez pozwoleń)", status: "Otwarty — TOP podział #1", badge: "ok", ytId: "Ipel3kI1IQs", desc: "3. najwyższy szczyt Teneryfy z najlepszym widokiem na całą sylwetkę Teide i Pico Viejo + ruiny obserwatorium z 1910 r.", links: [ { label: "YouTube: Above the Clouds 4K", ytId: "5ZzS7rOPu80" } ] },
+  { name: "Krater Pico Viejo (3135 m, PNT 09)", cat: "Wulkany & Astro", drive: "65 min", diff: "Trudna (12+ mocna)", cost: "0 € (limit 95 os./dzień)", status: "Darmowa rejestracja Tenerife ON", badge: "ok", ytId: "gyG-HZe_Rec", desc: "Surowa 14-kilometrowa trasa na krawędź 800-metrowego, wielobarwnego krateru — praktycznie bez ludzi.", links: [] },
+  { name: "Pętla Wulkanu Chinyero (erupcja 1909)", cat: "Wulkany & Astro", drive: "50 min", diff: "Łatwa/Średnia (wszyscy)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "sPDWXkRk6xk", desc: "Najmłodsze czarne pole lawy na Teneryfie (erupcja 1909) w kontraście z zielenią sosen kanaryjskich i stożkiem Teide.", links: [ { label: "YouTube: Montana Negra", ytId: "jWwFId5SD4s" } ] },
+  { name: "Paisaje Lunar (Vilaflor)", cat: "Wulkany & Astro", drive: "85 min", diff: "Średnia (13 km, 10+)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "sJauA2Eazyo", desc: "Księżycowe białe stożki tufu wulkanicznego w lesie starych sosen na słonecznych stokach Południa.", links: [ { label: "YouTube: Loop 4K", ytId: "Bd-qMPt0Jlg" } ] },
+  { name: "Stargazing na Teide & Obserwatorium", cat: "Wulkany & Astro", drive: "50–65 min", diff: "Łatwa (wszyscy)", cost: "0 € solo / od 35 € teleskop", status: "🌑 NÓW 6.02.2027 = Bortle 1–2!", badge: "ok", ytId: "ETd9KnzsdUU", desc: "8–10 lutego Księżyc to zaledwie 2–15% tarczy! Jedno z najlepszych miejsc na Ziemi do obserwacji nieba.", links: [ { label: "YouTube: Sunset + Stars (2025)", ytId: "txdcbAcVGQM" } ] },
+
+  { name: "Kanioning Barranco de los Arcos", cat: "Adrenalina", drive: "20 min!", diff: "Średnia (12+ lat)", cost: "~64–75 €/os.", status: "Wybierz operatora 12+!", badge: "ok", ytId: "Wp3eEZbXemw", desc: "Suchy wąwóz wyrzeźbiony w pomarańczowym popiele wulkanicznym: 7–8 zjazdów na linie do 22 m (20 min od Waszej bazy!).", links: [ { label: "YouTube: Descenso 2024", ytId: "OEzovaW9sHk" } ] },
+  { name: "Mokry Kanioning Barranco de los Carrizales", cat: "Adrenalina", drive: "65 min", diff: "Bardzo trudna (16+ lat)", cost: "~90–110 €/os.", status: "Tylko dorośli (Podział #2)", badge: "warn", ytId: "lRzSKJgL__s", desc: "7-godzinna, techniczna przeprawa przez mokry wąwóz w Teno ze skokami, wodospadami i zjazdami w piankach.", links: [] },
+  { name: "Paralotnia Tandem z Izaña (2200 m → Puerto)", cat: "Adrenalina", drive: "40 min", diff: "Bez dośw. (wiek 5+)", cost: "~140–160 €/os.", status: "Zależna od pasatu", badge: "ok", ytId: "fNgJDpbuoKM", desc: "35–45 minut szybowania znad chmur pod Teide prosto nad ocean na Północy (15 min od Santa Úrsula!). 12-latka leci!", links: [ { label: "YouTube: Izaña Takeoff", ytId: "uSQKRrd4Kyk" } ] },
+  { name: "Paralotnia Tandem z Taucho (800 m → Adeje)", cat: "Adrenalina", drive: "70 min", diff: "Bez dośw. (wiek 5+)", cost: "~100–120 €/os.", status: "330+ dni lotnych/rok", badge: "ok", ytId: "lWfVj2T1NSs", desc: "Pewniak pogodowy na słonecznym Południu — lot nad wąwozem Barranco del Infierno i lądowanie na plaży.", links: [ { label: "YouTube: POV Insta360", ytId: "O76abPYFLyw" } ] },
+  { name: "Kajaki morskie pod klifami Los Gigantes", cat: "Adrenalina", drive: "70 min", diff: "Średnia (8+ lat)", cost: "~35–45 €/os.", status: "Zależne od fali", badge: "ok", ytId: "CQf3mi_UIvE", desc: "Wiosłowanie bezpośrednio pod 600-metrowymi pionowymi ścianami bazaltowymi + snorkeling w krystalicznej zatoce.", links: [] },
+
+  { name: "Roque de Taborno ('Matterhorn Teneryfy')", cat: "Anaga & Teno", drive: "55 min", diff: "Średnia + ekspozycja", cost: "0 €", status: "Uwaga na deszcz i wiatr >45 km/h", badge: "warn", ytId: "QIFu2BZ6DbE", desc: "Wąska, eksponowana pętla (4 km) wokół pionowej skały nad 400-metrowym urwiskiem Oceanu Atlantyckiego.", links: [ { label: "YouTube: Taborno 2026", ytId: "ocuiQMeJL4E" } ] },
+  { name: "Pętla PR-TF 8: Afur – Tamadite – Taganana", cat: "Anaga & Teno", drive: "55 min", diff: "Trudna (14 km, +900 m)", cost: "0 €", status: "Otwarty — TOP szlak wyspy", badge: "ok", ytId: "ED0K2nqfELc", desc: "Kwintesencja dzikiej Anagi: wąwóz ze strumieniem, dzika plaża oceaniczna, klifowy trawers, obiad w Tagananie i las.", links: [ { label: "YouTube (PL 8K): TF8", ytId: "SFqelXLFv4Q" } ] },
+  { name: "El Pijaral ('Zaczarowany Las', Anaga)", cat: "Anaga & Teno", drive: "45 min", diff: "Łatwa/Średnia (6,5 km)", cost: "0 € (limit 45 os./dzień)", status: "Wymagane pozwolenie Tenerife ON", badge: "warn", ytId: "Z9s51EP4Sgo", desc: "Ściśle chroniony, pierwotny las wawrzynowy z gigantycznymi paprociami i widokiem z Cabezo del Tejo.", links: [] },
+  { name: "Chamorga → Faro de Anaga → Roque Bermejo", cat: "Anaga & Teno", drive: "75 min", diff: "Średnia/Trudna (11 km)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "guKR_m_jkfU", desc: "Sam kraniec wyspy: latarnia na 250 m klifie i odcięta od dróg wioska dostępna tylko pieszo lub łodzią.", links: [ { label: "YouTube: Chamorga 4K", ytId: "JI3XNFJ1HoA" } ] },
+  { name: "Playa de Antequera (szlak + wodna taksówka)", cat: "Anaga & Teno", drive: "65 min", diff: "Trudna (ekspozycja, 3 h)", cost: "Łódź ~20–25 €/os.", status: "Łódź zależna od fali", badge: "warn", ytId: "fQX3tGlmjA0", desc: "Dziewicza złotopiaskowa plaża odcięta klifami Anagi — zejście pieszo i powrót wodną taksówką do San Andrés.", links: [ { label: "YouTube: Ruta Extrema (2025)", ytId: "dcwGfuOBxUc" } ] },
+  { name: "Barranco de Masca (Wąwóz + łódź)", cat: "Anaga & Teno", drive: "60 min (Santiago)", diff: "Trudna (5 km, -600 m)", cost: "~41 € + bus 355 + łódź ~20 €", status: "Tylko ŚR–SOB! Zakaz auta!", badge: "warn", ytId: "SMwN1CdFWD8", desc: "Słynny wąwóz w Teno. Obowiązkowy bus TITSA 355 z Santiago del Teide i osobny bilet na łódź powrotną do Los Gigantes.", links: [ { label: "Zasady Masca 2026 (EN)", url: "https://hiking-tenerife.com/en/masca-gorge-hike/" } ] },
+
+  { name: "Cueva del Viento (Icod de los Vinos)", cat: "Urbex & Podziemia", drive: "30 min", diff: "Łatwa/Średnia (5+ lat)", cost: "25 € dor. / 8,5 € (5–12 lat)", status: "100% legalna (rezerwacja!)", badge: "ok", ytId: "wjEuOttvdlU", desc: "Najdłuższy tunel lawowy w UE (18 km) sprzed 27 tys. lat — zwiedzanie w kaskach z czołówkami w małych grupach.", links: [ { label: "YouTube: Exploramos (2025)", ytId: "qWmkuqEqzmw" } ] },
+  { name: "Las Ventanas de Güímar ('1000 Okien')", cat: "Urbex & Podziemia", drive: "45 min", diff: "EKSTREMALNA (tylko dorośli)", cost: "0 € (ryzyko mandatu)", status: "⛔ OFICJALNIE ZAMKNIĘTY!", badge: "danger", ytId: "Lhuh-4Qt1gs", desc: "Kanał wodny z tunelami i 'oknami' 50 cm nad pionową przepaścią. Kruche skały, zero barierek, ciemne tunele. Absolutne NO-GO dla 12-latki!", links: [ { label: "YouTube: Fascinante pero Peligroso", ytId: "3ZHhtJ8bUSY" }, { label: "YouTube: Detailed Guide", ytId: "4gJfSvRh71M" } ] },
+  { name: "Sanatorio de Abona (Abades — Ghost Town)", cat: "Urbex & Podziemia", drive: "50 min (15 min od TFS!)", diff: "Łatwa (uwaga na gruz)", cost: "0 €", status: "Teren otwarty — hit na nd 14.02!", badge: "ok", ytId: "lzfSxk1rAeQ", desc: "Ponad 40 opuszczonych budynków niedoszłej kolonii trędowatych z 1943 r. + monumentalny kościół nad oceanem i stara latarnia.", links: [ { label: "Fotorelacja PL (Poznaj Teneryfę)", url: "https://poznajteneryfe.pl/post/2023/abades-sanatorio-de-abona" } ] },
+  { name: "Ruinas de Gordejuela & Rambla de Castro", cat: "Urbex & Podziemia", drive: "15 min!", diff: "Łatwa (3–4 km)", cost: "0 €", status: "Szlak otwarty / budynek ZAMKNIĘTY", badge: "warn", ytId: "Zv624KtQ3Sc", desc: "Ruiny pierwszej stacji pomp parowych z 1903 r. zawieszone na pionowym klifie. Podziwiaj ze szlaku — nie wchodź do wnętrza!", links: [ { label: "YouTube (PL): Gordejuela", ytId: "HTUZQNiSmNQ" } ] },
+  { name: "Arco de Tajao", cat: "Urbex & Podziemia", drive: "55 min (12 min od TFS!)", diff: "Łatwa (15 min spaceru)", cost: "0 €", status: "Otwarty — super przed lotem!", badge: "ok", ytId: "q3QWMr24tR4", desc: "Ogromny naturalny most skalny z jasnego tufu wulkanicznego w suchym wąwozie, praktycznie bez turystów.", links: [ { label: "YouTube: Hidden Gems Tajao", ytId: "cMI2cVtqhTM" } ] },
+
+  { name: "Rejs Blue Boat na wieloryby (Los Gigantes)", cat: "Ocean & Baseny", drive: "70 min", diff: "Łatwa (wszyscy)", cost: "30–68 €/os. (2–3 h)", status: "Szukaj żółtej flagi Barco Azul", badge: "ok", ytId: "hxXDuCq9sOc", desc: "Stała kolonia grindwali krótkopłetwych i delfinów butlonosych + 600 m klify Los Gigantes + kąpiel w zatoce Masca.", links: [ { label: "YouTube: Sustainable Whale Watching", ytId: "QODIimP08Go" } ] },
+  { name: "Baseny El Caletón (Garachico)", cat: "Ocean & Baseny", drive: "35 min", diff: "Łatwa (uwaga na falę)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "SWuN9HNvuQ0", desc: "Ikoniczne baseny lawowe utworzone przez erupcję 1706 r. przy zamku San Miguel i zabytkowej starówce.", links: [ { label: "YouTube: Garachico Walking Tour", ytId: "aInNPjylb1k" } ] },
+  { name: "Charco de la Laja (San Juan de la Rambla)", cat: "Ocean & Baseny", drive: "20 min!", diff: "Uwaga na fale północy!", cost: "0 €", status: "Wchodź tylko przy fali <1,5 m", badge: "warn", ytId: "QNRdCsk40Iw", desc: "Dziki wulkaniczny basen pod czarnym klifem — zaledwie 20 min od Santa Úrsula.", links: [] },
+  { name: "Punta de Teno (Faro de Teno)", cat: "Ocean & Baseny", drive: "55 min + bus 369", diff: "Łatwa", cost: "Bus 369 ~1 €", status: "Sprawdź alerty TF-445 (obrywy!)", badge: "warn", ytId: "TW9ydOs6rZ0", desc: "Najdalej na zachód wysunięty cypel Teneryfy — biało-czerwona latarnia i widok na Los Gigantes z boku.", links: [ { label: "YouTube: Walking Tour 4K", ytId: "AHewvrdu4-I" } ] },
+
+  { name: "Loro Parque (Puerto de la Cruz)", cat: "Parki & Miasta", drive: "15 min!", diff: "Łatwa (5–6 h)", cost: "44 €/os. (12-latka = dorosły)", status: "Włączony do Wariantu A", badge: "ok", ytId: "90ZKjAUS28Q", desc: "Światowej klasy ogród zoologiczny 15 min od Waszego domu — genialny jako karta na pochmurny dzień na Północy.", links: [ { label: "YouTube (PL 4K, 2026)", ytId: "mtPHuyNIrkk" } ] },
+  { name: "Siam Park (Costa Adeje)", cat: "Parki & Miasta", drive: "70 min", diff: "Łatwa (5–6 h)", cost: "~44 € (lub Twin Ticket -10 €)", status: "Bank opcji (woda 24°C)", badge: "ok", ytId: "12tz5CIWZSE", desc: "Najlepszy park wodny świata w stylu tajskim — ekstremalne zjeżdżalnie (Tower of Power, Saifa, Singha).", links: [ { label: "YouTube: Ultimate Guide 2026", ytId: "eXYmpKKzd8Y" } ] },
+  { name: "San Cristóbal de La Laguna (UNESCO) & La Orotava", cat: "Parki & Miasta", drive: "10–20 min!", diff: "Łatwa (spacery)", cost: "0 €", status: "Otwarty", badge: "ok", ytId: "ffbDfPwcTTI", desc: "Najpiękniejsze kolonialne miasta wyspy z rzeźbionymi drewnianymi balkonami, ogrodami i kawiarniami.", links: [ { label: "YouTube: La Orotava Walk (2026)", ytId: "oVXITwM5DSI" } ] },
+
+  { name: "⛔ Cueva El Tancón (Puerto de Santiago)", cat: "⛔ Czarna Lista", drive: "70 min", diff: "ŚMIERTELNE ZAGROŻENIE", cost: "ZAKAZ KĄPIELI", status: "⛔ KATEGORYCZNY ZAKAZ", badge: "danger", ytId: null, desc: "Pułapka falowa — wielokrotne utonięcia turystów mimo pozornie spokojnego oceanu (efekt tłoka przy falach podwodnych). Nie skakać, nie pływać!", links: [ { label: "Ostrzeżenie: The Deadly Paradise", url: "https://blog.privateholiday.de/en/tenerife/el-tancon-cave-the-deadly-paradise.html" } ] },
+  { name: "⛔ Playa de Benijo (Anaga)", cat: "⛔ Czarna Lista", drive: "65 min", diff: "ZAMKNIĘTA (obrywy)", cost: "ZAKAZ WSTĘPU", status: "⛔ Zamknięta od 07.2024", badge: "danger", ytId: null, desc: "Niestabilne zbocze i spadające głazy — policja ewakuuje plażowiczów. Zamiast niej wybierz Playa de Almáciga lub Roque de las Bodegas.", links: [ { label: "Status zamkniętych plaż 2026 (PL)", url: "https://www.tenerifepulse.com/pl/blog/plages-fermees-tenerife-2026" } ] }
+];
+
+const BOOKING_ITEMS = [
+  { id: "b1", prio: "P0 TERAZ", title: "Teide Szczyt — PNT 10 Telesforo Bravo (tenerifeon.es)", detail: "15 €/dor., <14 lat gratis. Okna otwierane 56 dni naprzód (pon 08:00 CET) — na 7–14.02 już otwarte!", url: "https://www.tenerifeon.es/en/routes/hiking/pnt-10-telesforo-bravo" },
+  { id: "b2", prio: "P0 TERAZ", title: "Teide Pieszo — PNT 07 Montaña Blanca (dla Wariantu B)", detail: "6 € (dni robocze) / 10 € (weekend) + opcjonalnie darmowy PNT 09 Pico Viejo.", url: "https://www.tenerifeon.es/en/routes/hiking/pnt-07-montana-blanca-la-rambleta" },
+  { id: "b3", prio: "P0 TERAZ", title: "El Pijaral — Zaczarowany Las w Anadze (tenerifeon.es)", detail: "0 €, limit tylko ~45 os./dzień — rezerwuj od razu!", url: "https://www.tenerifeon.es/en/routes/hiking/pra-72-la-ensillada-cabezo-del-tejo" },
+  { id: "b4", prio: "P1", title: "Dokupienie bagażu rejestrowanego / kabinówek (Wizz Air)", detail: "Min. 1 bagaż 20 kg na sprzęt zimowy na Teide, kijki trekkingowe i ekwipunek do wody/jaskiń.", url: null },
+  { id: "b5", prio: "P1", title: "Wynajem auta na TFS (7.02 16:00 → 14.02 14:30)", detail: "CICAR lub AutoReisen (~130–200 €/tydz., pełne AC, 0 depozytu, min. kompakt/SUV dla 4 os.).", url: "https://www.cicar.com/" },
+  { id: "b6", prio: "P1", title: "Barranco de Masca + bus 355 + łódź (jeśli idziecie śr–sob)", detail: "~40,66 € + oddzielny bilet na łódź powrotną do Los Gigantes (max 4 h po wejściu).", url: "https://www.caminobarrancodemasca.com/en/" },
+  { id: "b7", prio: "P1", title: "Cueva del Viento (Icod de los Vinos)", detail: "25 € dorośli / 8,50 € dzieci 5–12 lat. Małe grupy max 15 os.", url: "https://cuevadelviento.net/en/home/" },
+  { id: "b8", prio: "P1", title: "Kolejka Teleférico del Teide", detail: "Zsynchronizuj godzinę z oknem PNT 10 (~40–42 € góra+dół).", url: "https://www.volcanoteide.com/en/volcano_teide/teide_cable_car/teide_cable_car" },
+  { id: "b9", prio: "P2", title: "Kanioning Barranco de los Arcos (operator 12+ lat!)", detail: "~64–75 €/os. (Senda Ecoway / Tenerife Adventures / GYG — uwaga: Outdoor Activities ma 13+).", url: "https://sendaecoway.com/en/experiences/canyoning-and-abseiling-in-tenerife-de-los-arcos/" },
+  { id: "b10", prio: "P2", title: "Paralotnia Tandem (Izaña 2200 m lub Taucho 800 m)", detail: "100–160 €/os., wiek 5+. Rezerwuj na środek tygodnia z rezerwą na wiatr.", url: "https://daydreamparagliding.es/en/tandem-flight-from-izana/" },
+  { id: "b11", prio: "P2", title: "Loro Parque (44 €/os.) & Rejs Blue Boat Los Gigantes", detail: "Loro Parque kup dzień wcześniej na pochmurny dzień; rejs Blue Boat 2–4 dni przed.", url: "https://www.loroparque.com/en/" }
+];
+
+const GEAR_ITEMS = [
+  { id: "g1", req: true, title: "Buty trekkingowe z agresywnym bieżnikiem", detail: "[KONTROLA TEIDE & MASCA] Zakaz sandałów/gładkich trampek na szlakach." },
+  { id: "g2", req: true, title: "Długie spodnie trekkingowe + ciepła warstwa (polar/puchówka)", detail: "[KONTROLA TEIDE] Na 3715 m w lutym bywa -5°C do +2°C!" },
+  { id: "g3", req: true, title: "Kurtka wiatro-/wodoodporna (hardshell)", detail: "[KONTROLA TEIDE] Silne wiatry w kalderze + deszcz w Anadze." },
+  { id: "g4", req: true, title: "Czapka zimowa + rękawiczki + buff", detail: "[KONTROLA TEIDE] Obowiązkowe zimą na PNT 07 i PNT 10." },
+  { id: "g5", req: true, title: "Czołówka + zapasowe baterie (dla każdej osoby)", detail: "[KONTROLA TEIDE] Niezbędna też na nocne astro i dzikie tunele." },
+  { id: "g6", req: true, title: "Koc termiczny NRC (1 szt./os.)", detail: "[KONTROLA TEIDE] Strażnicy realnie sprawdzają i potrafią zawrócić!" },
+  { id: "g7", req: true, title: "Naładowany telefon + powerbank + mapy offline (Mapy.cz / Tenerife ON)", detail: "[KONTROLA TEIDE] Zapisane PDF-y pozwoleń i dowody tożsamości!" },
+  { id: "g8", req: false, title: "Kijki trekkingowe (do bagażu rejestrowanego)", detail: "Ratują kolana na zejściach z Teide, Guajary, Masca i Anagi." },
+  { id: "g9", req: false, title: "Strój kąpielowy, buty do wody, maska+rurka, ręcznik szybkoschnący", detail: "Na baseny lawowe (El Caletón, Charco de la Laja) i snorkeling." },
+  { id: "g10", req: false, title: "Krem SPF 50 + okulary przeciwsłoneczne kat. 3", detail: "Na 2500–3700 m promieniowanie UV pali błyskawicznie nawet przy mrozie." },
+  { id: "g11", req: false, title: "Gotówka 150–200 EUR + oryginały dowodów/paszportów + prawo jazdy", detail: "Wiele autentycznych guachinches nie obsługuje kart; dowód do weryfikacji pozwoleń." }
+];
+
+const GUACHINCHES = [
+  { name: "Guachinche El Primero", loc: "Santa Úrsula (5 min)", note: "Historyczna instytucja! Własne młode wino, chrupiące churros de pescado, queso asado i carne fiesta." },
+  { name: "Guachinche El Churrasco", loc: "Calle la Canal 11, La Corujera (5 min · 4.6★)", note: "Legendarny grill na węglu, garbanzas i domowe wino. Uwaga: nieczynne pon–wt; w śr–czw do 17:00, pt–sob do 20:00!" },
+  { name: "Mojos y Brasas de Sergio", loc: "Ctra. Antigua Corujera 36, Santa Úrsula (5 min · 4.6★)", note: "Świetny grill i domowe sosy mojo; otwarte wt–sob także wieczorem (do 23:00), w nd do 16:30." },
+  { name: "Guachinche Casa Lito", loc: "Calle Tijarafe 35, Santa Úrsula (6 min)", note: "Ogromne porcje, bardzo niskie ceny. Otwarte w pon–wt (do 22:00!), zamknięte śr–czw." },
+  { name: "Restaurante El Calderito de la Abuela", loc: "Santa Úrsula (5 min)", note: "Idealny plan na niedzielny wieczór (7.02 po przylocie), gdy tradycyjne guachinches już zamknęły po obiedzie." },
+  { name: "Bodegas Monje (Winnica)", loc: "El Sauzal (10 min)", note: "Spektakularny taras nad oceanem i Teide — idealne wina Listán Negro o zachodzie słońca." }
+];
+
+const DISHES = [
+  { id: "f1", name: "Papas arrugadas con mojo rojo y verde", desc: "Ziemniaczki gotowane w solance z czerwonym i zielonym sosem mojo." },
+  { id: "f2", name: "Queso asado con mojo y miel de palma", desc: "Grillowany ser kozi z syropem palmowym z La Gomery — hit u 12-latki!" },
+  { id: "f3", name: "Conejo en salmorejo", desc: "Królik duszony w czosnkowo-paprykowej marynacie." },
+  { id: "f4", name: "Carne de cabra", desc: "Wolno duszona koźlina — specjalność gór Anaga i doliny Orotava." },
+  { id: "f5", name: "Carne fiesta", desc: "Marynowana wieprzowina z przyprawami, czosnkiem i frytkami." },
+  { id: "f6", name: "Escaldón de gofio", desc: "Gęsta pasta z prażonej mąki kukurydzianej na bulionie z czerwoną cebulą." },
+  { id: "f7", name: "Pulpo a la brasa / Vieja a la espalda", desc: "Grillowana ośmiornica lub endemiczna ryba papugoryba (Taganana / Tajao)." },
+  { id: "f8", name: "Ropa vieja", desc: "Sycący gulasz z ciecierzycy, szarpanego mięsa, ziemniaków i przypraw." },
+  { id: "f9", name: "Barraquito (dla dorosłych) / Leche y leche", desc: "Warstwowa kawa z mlekiem skondensowanym, Licor 43, skórką cytryny i cynamonem." },
+  { id: "f10", name: "Bienmesabe / Quesillo / Polvito Uruguayo", desc: "Kanaryjskie desery + lokalne młode wino z doliny La Orotava." }
+];
+
+// STATE
+let selectedVariants = { 1: "A", 2: "B", 3: "B", 4: "A", 5: "B", 6: "A", 7: "A", 8: "B" };
+let activeWeather = "all";
+let activeCat = "Wszystkie";
+
+function loadChecked(key) {
+  try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; }
+}
+function saveChecked(key, obj) {
+  try { localStorage.setItem(key, JSON.stringify(obj)); } catch {}
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.classList.toggle("dark");
+  document.getElementById("theme-btn").textContent = isDark ? "☀️ Tryb jasny" : "🌙 Tryb ciemny";
+}
+
+function switchTab(tab) {
+  ["mixer", "catalog", "checklist", "food"].forEach(t => {
+    document.getElementById("panel-" + t).classList.toggle("hidden", t !== tab);
+    const btn = document.getElementById("tab-" + t);
+    const active = t === tab;
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+    btn.className = active
+      ? "tab-btn px-4 py-2.5 rounded-xl border border-sky-600 bg-sky-600 text-white text-xs sm:text-sm font-semibold cursor-pointer transition"
+      : "tab-btn px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-sky-500 text-xs sm:text-sm font-semibold cursor-pointer transition";
+  });
+}
+
+function openVideoModal(ytId, title, extraLinks = []) {
+  const modal = document.getElementById("video-modal");
+  document.getElementById("modal-title").textContent = title;
+  document.getElementById("modal-yt-link").href = `https://www.youtube.com/watch?v=${ytId}`;
+  document.getElementById("modal-iframe").src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0`;
+  const extraBox = document.getElementById("modal-extra-links");
+  if (extraLinks && extraLinks.length > 0) {
+    extraBox.innerHTML = `<span class="text-slate-400">Więcej dla tego miejsca:</span>` + extraLinks.map(l =>
+      l.ytId
+        ? `<button onclick="openVideoModal('${l.ytId}', '${title.replace(/'/g, "\\'")} — ${l.label.replace(/'/g, "\\'")}', [])" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-sky-600 text-sky-300 hover:text-white cursor-pointer">▶ ${l.label}</button>`
+        : `<a href="${l.url}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-sky-400">🔗 ${l.label} ↗</a>`
+    ).join("");
+    extraBox.classList.remove("hidden");
+  } else {
+    extraBox.classList.add("hidden");
+  }
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+function closeVideoModal() {
+  const modal = document.getElementById("video-modal");
+  document.getElementById("modal-iframe").src = "";
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+
+function closeModalOnBg(e) {
+  if (e.target.id === "video-modal") closeVideoModal();
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeVideoModal(); });
+
+function applyPreset(preset) {
+  if (preset === "A") DAYS_DATA.forEach(d => selectedVariants[d.id] = "A");
+  else if (preset === "B") DAYS_DATA.forEach(d => selectedVariants[d.id] = "B");
+  else selectedVariants = { 1: "A", 2: "B", 3: "B", 4: "A", 5: "B", 6: "A", 7: "A", 8: "B" };
+  renderMixer();
+}
+
+function setDayVariant(dayId, v) {
+  selectedVariants[dayId] = v;
+  renderMixer();
+}
+
+function setWeatherFilter(wf) {
+  activeWeather = wf;
+  document.querySelectorAll(".wf-btn").forEach(btn => {
+    const active = btn.dataset.wf === wf;
+    btn.className = active
+      ? "wf-btn px-3 py-1 rounded-full border border-sky-600 bg-sky-600 text-white font-semibold cursor-pointer transition"
+      : "wf-btn px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-sky-500 cursor-pointer transition";
+  });
+  renderMixer();
+}
+
+function copyPlanToClipboard() {
+  let sum = 0;
+  const lines = ["🌋 TENERYFA 2027 (7–14 lutego, 4 os., baza Santa Úrsula) — Wybrany miks planu:", ""];
+  DAYS_DATA.forEach(d => {
+    const v = selectedVariants[d.id];
+    const data = d[v];
+    sum += data.cost4;
+    lines.push(`• Dzień ${d.id} (${d.date}) [Wariant ${v}]: ${data.title} (~${data.cost4} €/4 os.)`);
+  });
+  const total = sum + 670;
+  lines.push("", `💰 Szacunek na miejscu (4 os.): atrakcje ~${sum} € | z autem (~270 €) i jedzeniem (~400 €): ~${total} € (~${Math.round(total/4)} €/os.)`);
+  lines.push(`🔗 Pełny planer z wideo: ${window.location.href}`);
+  navigator.clipboard.writeText(lines.join("\n")).then(() => {
+    const btn = document.getElementById("copy-plan-btn");
+    const prev = btn.textContent;
+    btn.textContent = "✅ Skopiowano!";
+    setTimeout(() => btn.textContent = prev, 2000);
+  });
+}
+
+function renderMixer() {
+  let countA = 0, countB = 0, attractionsSum = 0;
+  const container = document.getElementById("days-list");
+  container.innerHTML = "";
+
+  DAYS_DATA.forEach(day => {
+    const v = selectedVariants[day.id];
+    const data = day[v];
+    if (v === "A") countA++; else countB++;
+    attractionsSum += data.cost4;
+
+    const matchesWeather = activeWeather === "all" || day.weatherTags.includes(activeWeather);
+    const dimClass = matchesWeather ? "" : "opacity-40";
+    const ringClass = (activeWeather !== "all" && matchesWeather) ? "ring-2 ring-sky-500" : "";
+
+    const riskCls = data.risk.includes("BARDZO")
+      ? "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border-red-300 dark:border-red-800 font-bold"
+      : data.risk.includes("Wysokie")
+      ? "bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 border-amber-300 dark:border-amber-800"
+      : "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700";
+
+    const card = document.createElement("div");
+    card.className = `rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm transition ${dimClass} ${ringClass}`;
+    card.innerHTML = `
+      <div class="px-4 py-3 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 font-mono font-bold">Dzień ${day.id} · ${day.date}</span>
+          <span class="text-slate-500 dark:text-slate-400">🌙 ${day.moon}</span>
+          <span class="text-slate-600 dark:text-slate-300">· 🚗 <strong>${data.drive}</strong></span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="setDayVariant(${day.id}, 'A')"
+                  class="px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${v === 'A' ? 'bg-sky-600 border-sky-600 text-white' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-sky-500'}">
+            Wariant A (Klasyk)
+          </button>
+          <button onclick="setDayVariant(${day.id}, 'B')"
+                  class="px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${v === 'B' ? 'bg-orange-600 border-orange-600 text-white' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-orange-500'}">
+            Wariant B (Krawędź)
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+        <!-- Thumbnail with inline player trigger -->
+        <div class="md:col-span-4">
+          <button onclick="openVideoModal('${data.ytId}', 'Dzień ${day.id}: ${data.ytLabel.replace(/'/g, "\\'")}', [])"
+                  class="yt-thumb-wrap group relative block w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-black aspect-video cursor-pointer text-left">
+            <img src="https://i.ytimg.com/vi/${data.ytId}/hqdefault.jpg" alt="${data.ytLabel}" loading="lazy"
+                 class="w-full h-full object-cover opacity-90 group-hover:opacity-100" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent flex flex-col justify-between p-2.5">
+              <span class="self-end px-2 py-0.5 rounded-md bg-black/70 text-white text-[11px] font-semibold">▶ Odtwórz tutaj</span>
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-full bg-red-600 group-hover:bg-red-500 text-white flex items-center justify-center text-xs shadow-lg shrink-0">▶</span>
+                <span class="text-xs font-semibold text-white drop-shadow line-clamp-2">${data.ytLabel}</span>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Content -->
+        <div class="md:col-span-8 space-y-2.5">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <h3 class="text-base sm:text-lg font-bold leading-snug">${data.title}</h3>
+            <div class="flex flex-wrap gap-1.5 text-xs">
+              <span class="px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-mono font-semibold">~${data.cost4} € / 4 os.</span>
+              <span class="px-2.5 py-0.5 rounded-md border ${riskCls}">Ryzyko: ${data.risk}</span>
+            </div>
+          </div>
+
+          ${data.split ? `
+            <div class="rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-800 p-3 text-xs text-slate-800 dark:text-amber-100">
+              <strong class="text-amber-800 dark:text-amber-300">🔀 Logistyka podziału grupy (2 ekipy / 1 auto):</strong> ${data.split}
+            </div>
+          ` : ""}
+
+          <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 list-disc pl-5">
+            ${data.highlights.map(h => `<li>${h}</li>`).join("")}
+          </ul>
+
+          <div class="pt-1 flex flex-wrap items-center gap-3 text-xs">
+            <button onclick="openVideoModal('${data.ytId}', 'Dzień ${day.id}: ${data.ytLabel.replace(/'/g, "\\'")}', [])"
+                    class="text-red-600 dark:text-red-400 font-semibold hover:underline cursor-pointer">
+              ▶ Obejrzyj wideo z tego dnia
+            </button>
+            <a href="${data.extraLink.url}" target="_blank" rel="noopener" class="text-sky-600 dark:text-sky-400 font-medium hover:underline">
+              🔗 ${data.extraLink.label} ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  const total4 = attractionsSum + 670;
+  document.getElementById("kpi-ratio").textContent = `${countA} dni A · ${countB} dni B`;
+  document.getElementById("kpi-attractions").textContent = `~${attractionsSum} €`;
+  document.getElementById("kpi-total").textContent = `~${total4} €`;
+  document.getElementById("kpi-per-person").textContent = `Średnio ~${Math.round(total4 / 4)} € / os. (z autem i jedzeniem)`;
+}
+
+function renderCatalogPills() {
+  const cats = ["Wszystkie", "Wulkany & Astro", "Adrenalina", "Anaga & Teno", "Urbex & Podziemia", "Ocean & Baseny", "Parki & Miasta", "⛔ Czarna Lista"];
+  document.getElementById("catalog-pills").innerHTML = cats.map(c => `
+    <button onclick="setCat('${c}')" class="px-3 py-1.5 rounded-full border cursor-pointer transition font-medium ${activeCat === c ? 'bg-sky-600 border-sky-600 text-white' : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-sky-500'}">
+      ${c}
+    </button>
+  `).join("");
+}
+
+function setCat(c) {
+  activeCat = c;
+  renderCatalogPills();
+  renderCatalog();
+}
+
+function renderCatalog() {
+  const q = (document.getElementById("catalog-search").value || "").toLowerCase().trim();
+  const filtered = CATALOG_DATA.filter(item => {
+    const matchCat = activeCat === "Wszystkie" || item.cat === activeCat;
+    const matchQ = !q || (item.name + " " + item.desc + " " + item.cat + " " + item.status).toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  document.getElementById("catalog-count").textContent = `Wyświetlono: ${filtered.length} / ${CATALOG_DATA.length}`;
+  document.getElementById("catalog-grid").innerHTML = filtered.map((item, idx) => {
+    const badgeCls = item.badge === "danger"
+      ? "bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300 border-red-300 dark:border-red-800"
+      : item.badge === "warn"
+      ? "bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 border-amber-300 dark:border-amber-800"
+      : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800";
+
+    const linksJson = JSON.stringify(item.links || []).replace(/"/g, "&quot;");
+    const safeName = item.name.replace(/'/g, "\\'");
+
+    return `
+      <article class="rounded-2xl border ${item.badge === 'danger' ? 'border-red-400 dark:border-red-800' : 'border-slate-200 dark:border-slate-800'} bg-white dark:bg-slate-900 overflow-hidden shadow-sm flex flex-col justify-between">
+        <div>
+          ${item.ytId ? `
+            <button onclick="openVideoModal('${item.ytId}', '${safeName}', ${linksJson})"
+                    class="yt-thumb-wrap group relative block w-full aspect-video bg-black overflow-hidden cursor-pointer text-left">
+              <img src="https://i.ytimg.com/vi/${item.ytId}/hqdefault.jpg" alt="${item.name}" loading="lazy"
+                   class="w-full h-full object-cover opacity-90 group-hover:opacity-100" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/30 p-2.5 flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded-md bg-black/70 text-white text-[11px] font-medium">${item.cat}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-black/70 text-white text-[11px] font-mono">🚗 ${item.drive}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="w-9 h-9 rounded-full bg-red-600 group-hover:bg-red-500 text-white flex items-center justify-center text-sm shadow-lg">▶</span>
+                  <span class="text-xs font-semibold text-white drop-shadow">Obejrzyj wideo z trasy</span>
+                </div>
+              </div>
+            </button>
+          ` : `
+            <div class="p-4 bg-red-50 dark:bg-red-950/50 border-b border-red-200 dark:border-red-900 flex items-center justify-between">
+              <span class="text-xs font-bold text-red-700 dark:text-red-300">⛔ STREFA ZAKAZANA / NIEBEZPIECZNA</span>
+              <span class="text-xs font-mono text-red-600 dark:text-red-400">🚗 ${item.drive}</span>
+            </div>
+          `}
+
+          <div class="p-4 space-y-2">
+            <span class="inline-block px-2 py-0.5 rounded-md border text-[11px] font-semibold ${badgeCls}">${item.status}</span>
+            <h3 class="text-sm sm:text-base font-bold leading-snug">${item.name}</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${item.desc}</p>
+          </div>
+        </div>
+
+        <div class="px-4 pb-4 pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs">
+          <div class="flex flex-wrap gap-x-3 gap-y-1 text-slate-700 dark:text-slate-300">
+            <span><strong>Poziom:</strong> ${item.diff}</span>
+            <span><strong>Koszt:</strong> ${item.cost}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${item.ytId ? `
+              <button onclick="openVideoModal('${item.ytId}', '${safeName}', ${linksJson})"
+                      class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold cursor-pointer">
+                ▶ Wideo
+              </button>
+            ` : ""}
+            ${(item.links || []).map(l =>
+              l.ytId
+                ? `<button onclick="openVideoModal('${l.ytId}', '${safeName} — ${l.label.replace(/'/g, "\\'")}', [])" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:border-sky-500 border border-slate-200 dark:border-slate-700 text-sky-700 dark:text-sky-400 font-medium cursor-pointer">▶ ${l.label}</button>`
+                : `<a href="${l.url}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:border-sky-500 border border-slate-200 dark:border-slate-700 text-sky-700 dark:text-sky-400 font-medium">🔗 ${l.label} ↗</a>`
+            ).join("")}
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function renderChecklists() {
+  const bState = loadChecked("tenerife_bookings_2027");
+  const gState = loadChecked("tenerife_gear_2027");
+  const fState = loadChecked("tenerife_food_2027");
+
+  const bDone = BOOKING_ITEMS.filter(i => bState[i.id]).length;
+  document.getElementById("booking-progress").textContent = `${bDone}/${BOOKING_ITEMS.length}`;
+  document.getElementById("booking-list").innerHTML = BOOKING_ITEMS.map(item => `
+    <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
+      <input type="checkbox" ${bState[item.id] ? "checked" : ""} onchange="toggleCheck('tenerife_bookings_2027','${item.id}')"
+             class="mt-1 accent-sky-600" />
+      <div class="min-w-0 flex-1 text-xs space-y-1">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-1.5 py-0.5 rounded font-mono font-bold ${item.prio.startsWith('P0') ? 'bg-amber-400 text-slate-950' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">${item.prio}</span>
+          <span class="font-semibold text-sm ${bState[item.id] ? 'line-through text-slate-400' : ''}">${item.title}</span>
+        </div>
+        <p class="text-slate-600 dark:text-slate-400">${item.detail}</p>
+        ${item.url ? `<a href="${item.url}" target="_blank" rel="noopener" class="text-sky-600 dark:text-sky-400 hover:underline inline-block font-medium">Otwórz stronę rezerwacji ↗</a>` : ""}
+      </div>
+    </label>
+  `).join("");
+
+  const gDone = GEAR_ITEMS.filter(i => gState[i.id]).length;
+  document.getElementById("gear-progress").textContent = `${gDone}/${GEAR_ITEMS.length}`;
+  document.getElementById("gear-list").innerHTML = GEAR_ITEMS.map(item => `
+    <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border ${item.req ? 'border-amber-300 dark:border-amber-800' : 'border-slate-200 dark:border-slate-800'} cursor-pointer">
+      <input type="checkbox" ${gState[item.id] ? "checked" : ""} onchange="toggleCheck('tenerife_gear_2027','${item.id}')"
+             class="mt-1 accent-sky-600" />
+      <div class="min-w-0 flex-1 text-xs space-y-0.5">
+        <div class="font-semibold text-sm ${gState[item.id] ? 'line-through text-slate-400' : ''}">${item.title}</div>
+        <p class="text-slate-600 dark:text-slate-400">${item.detail}</p>
+      </div>
+    </label>
+  `).join("");
+
+  document.getElementById("guachinches-list").innerHTML = GUACHINCHES.map(g => `
+    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+      <div class="flex flex-wrap items-center justify-between gap-1">
+        <strong class="text-sm">${g.name}</strong>
+        <span class="text-slate-500 dark:text-slate-400 font-mono">${g.loc}</span>
+      </div>
+      <p class="text-slate-600 dark:text-slate-400">${g.note}</p>
+    </div>
+  `).join("");
+
+  const fDone = DISHES.filter(i => fState[i.id]).length;
+  document.getElementById("food-progress").textContent = `${fDone}/${DISHES.length}`;
+  document.getElementById("dishes-list").innerHTML = DISHES.map(item => `
+    <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
+      <input type="checkbox" ${fState[item.id] ? "checked" : ""} onchange="toggleCheck('tenerife_food_2027','${item.id}')"
+             class="mt-1 accent-sky-600" />
+      <div class="min-w-0 flex-1 text-xs space-y-0.5">
+        <div class="font-semibold text-sm ${fState[item.id] ? 'line-through text-slate-400' : ''}">${item.name}</div>
+        <p class="text-slate-600 dark:text-slate-400">${item.desc}</p>
+      </div>
+    </label>
+  `).join("");
+}
+
+function toggleCheck(storeKey, id) {
+  const s = loadChecked(storeKey);
+  s[id] = !s[id];
+  saveChecked(storeKey, s);
+  renderChecklists();
+}
+
+// INIT
+switchTab("mixer");
+setWeatherFilter("all");
+renderCatalogPills();
+renderCatalog();
+renderChecklists();
+</script>
+</body>
+</html>
