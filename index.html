@@ -203,10 +203,14 @@
           <div>
             <h2 class="text-base sm:text-lg font-bold">🏆 Ranking Atrakcji (Głosy: Marcin · Magda · Maciek · Ola)</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">
-              Punktacja: <strong>🔥 Must-have (+2)</strong> · <strong>👍 Chętnie (+1)</strong> · <strong>🤔 Obojętne (0)</strong> · <strong>❌ Odpuśćmy (-1)</strong>. Kliknij dowolny kafelek w tabeli, żeby zmienić głos bieżącej osoby, lub wyślij link rodzinie, by scalić wszystkie 4 kolumny!
+              Punktacja: <strong>🔥 Must-have (+2)</strong> · <strong>👍 Chętnie (+1)</strong> · <strong>🤔 Obojętne (0)</strong> · <strong>❌ Odpuśćmy (-1)</strong>. <strong>Kliknij nazwę dowolnej atrakcji</strong>, żeby rozwinąć jej pełny opis, wideo, mapę i komentarze, albo kliknij kafelki w tabeli, by szybko zmienić głos.
             </p>
           </div>
           <div class="flex flex-wrap gap-2 shrink-0">
+            <button onclick="toggleAllRankingExpanded()" id="expand-all-ranking-btn"
+                    class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 hover:border-sky-500 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer transition">
+              📖 Rozwiń wszystkie opisy
+            </button>
             <button onclick="copyRankingSummary()" id="copy-ranking-btn"
                     class="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold cursor-pointer transition">
               📋 Kopiuj ranking na WhatsApp
@@ -1031,6 +1035,7 @@ const DISHES = [
 let selectedVariants = { ...DEFAULT_MIX };
 let expandedDays = {}; // { [dayId]: true/false }
 let expandedCatalogComments = {}; // { [itemId]: true/false }
+let expandedRankingItems = {}; // { [itemId]: true/false }
 let activeWeather = "all";
 let activeCat = "Wszystkie";
 let currentUser = localStorage.getItem("tenerife_user_2027") || "marcin";
@@ -1262,9 +1267,9 @@ function renderVoteBarHtml(itemId, compact = false) {
   `;
 }
 
-function renderCommentsBlockHtml(targetKey, titleLabel) {
+function renderCommentsBlockHtml(targetKey, titleLabel, ctxPrefix = "") {
   const list = getCommentsFor(targetKey);
-  const inputId = `cinput_${targetKey.replace(/[^a-zA-Z0-9_]/g, "_")}`;
+  const inputId = `cinput_${ctxPrefix}${targetKey.replace(/[^a-zA-Z0-9_]/g, "_")}`;
   const curName = USERS.find(u => u.id === currentUser).name;
   return `
     <div class="rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 p-3 space-y-2">
@@ -1434,6 +1439,7 @@ function renderMixer() {
     const dayItems = (data.items || []).map(id => CATALOG_MAP[id]).filter(Boolean);
 
     const card = document.createElement("div");
+    card.id = `day-card-${day.id}`;
     card.className = `rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm transition ${dimClass} ${ringClass}`;
     card.innerHTML = `
       <div class="px-4 py-3 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1575,6 +1581,48 @@ function renderMixer() {
 // ==========================================
 // TAB 2: FAMILY RANKING & ALL COMMENTS
 // ==========================================
+function getItemDayRefs(itemId) {
+  const refs = [];
+  DAYS_DATA.forEach(d => {
+    ["A", "B"].forEach(v => {
+      if ((d[v].items || []).includes(itemId)) {
+        refs.push({ dayId: d.id, date: d.date, variant: v, title: d[v].title });
+      }
+    });
+  });
+  return refs;
+}
+
+function updateRankingExpandAllBtn() {
+  const btn = document.getElementById("expand-all-ranking-btn");
+  if (!btn) return;
+  const allOpen = CATALOG_DATA.every(item => expandedRankingItems[item.id]);
+  btn.textContent = allOpen ? "📕 Zwiń wszystkie opisy" : "📖 Rozwiń wszystkie opisy";
+}
+
+function toggleRankingItem(itemId) {
+  expandedRankingItems[itemId] = !expandedRankingItems[itemId];
+  renderRanking();
+}
+
+function toggleAllRankingExpanded() {
+  const allOpen = CATALOG_DATA.every(item => expandedRankingItems[item.id]);
+  CATALOG_DATA.forEach(item => { expandedRankingItems[item.id] = !allOpen; });
+  renderRanking();
+}
+
+function jumpToDayVariant(dayId, variant) {
+  selectedVariants[dayId] = variant;
+  expandedDays[dayId] = true;
+  switchTab("mixer");
+  renderMixer();
+  renderMapModeBar();
+  setTimeout(() => {
+    const el = document.getElementById(`day-card-${dayId}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 60);
+}
+
 function renderRanking() {
   // Stats per user
   document.getElementById("ranking-stats").innerHTML = USERS.map(u => {
@@ -1611,6 +1659,11 @@ function renderRanking() {
 
   const tbody = document.getElementById("ranking-tbody");
   tbody.innerHTML = scored.map((row, idx) => {
+    const item = row.item;
+    const isOpen = !!expandedRankingItems[item.id];
+    const dayRefs = getItemDayRefs(item.id);
+    const commentsCount = getCommentsFor(item.id).length;
+
     let verdict = `<span class="text-slate-400 text-xs">Czeka na głosy</span>`;
     if (row.votedCount > 0) {
       if (row.pos >= 3 && row.neg === 0) verdict = `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 text-xs font-bold">✅ TOP HIT GRUPY</span>`;
@@ -1619,12 +1672,38 @@ function renderRanking() {
       else verdict = `<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300 text-xs font-semibold">👍 Na plus</span>`;
     }
 
-    return `
-      <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-        <td class="py-2.5 px-3 font-mono text-xs text-slate-400">${idx + 1}</td>
+    const badgeCls = item.badge === "danger"
+      ? "bg-red-100 text-red-800 dark:bg-red-950/70 dark:text-red-300 border-red-300 dark:border-red-800"
+      : item.badge === "warn"
+      ? "bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 border-amber-300 dark:border-amber-800"
+      : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800";
+
+    const linksJson = JSON.stringify(item.links || []).replace(/"/g, "&quot;");
+    const safeName = item.name.replace(/'/g, "\\'");
+
+    const dayChipsMini = dayRefs.map(r =>
+      `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${r.variant === 'A' ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300' : 'bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-300'}">D${r.dayId}-${r.variant}</span>`
+    ).join(" ");
+
+    const mainRow = `
+      <tr class="${isOpen ? 'bg-sky-50/70 dark:bg-sky-950/25' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'} transition">
+        <td class="py-2.5 px-3 font-mono text-xs text-slate-400 align-top pt-3">${idx + 1}</td>
         <td class="py-2.5 px-3">
-          <div class="font-semibold text-xs sm:text-sm">${row.item.name}</div>
-          <div class="text-[11px] text-slate-500">${row.item.cat} · ${row.item.cost}</div>
+          <button type="button" onclick="toggleRankingItem('${item.id}')" aria-expanded="${isOpen}"
+                  class="w-full text-left flex items-start gap-2.5 cursor-pointer group">
+            <span class="mt-0.5 w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-bold shrink-0 transition ${isOpen ? 'bg-sky-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 group-hover:bg-sky-100 group-hover:text-sky-700 dark:group-hover:bg-sky-900/60 dark:group-hover:text-sky-300'}">
+              ${isOpen ? '▾' : '▸'}
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-xs sm:text-sm group-hover:text-sky-600 dark:group-hover:text-sky-400 transition">${item.name}</div>
+              <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <span>${item.cat} · ${item.cost}</span>
+                ${dayChipsMini}
+                ${commentsCount ? `<span class="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-semibold">💬 ${commentsCount}</span>` : ""}
+                <span class="text-sky-600 dark:text-sky-400 font-semibold">${isOpen ? 'Zwiń ▲' : 'Co to jest? ▾'}</span>
+              </div>
+            </div>
+          </button>
         </td>
         ${USERS.map(u => {
           const v = row.perUser[u.id];
@@ -1633,7 +1712,7 @@ function renderRanking() {
           return `
             <td class="py-2.5 px-2 text-center">
               ${isMe ? `
-                <button onclick="cycleMyVote('${row.item.id}')" title="Kliknij, aby zmienić swój głos"
+                <button onclick="cycleMyVote('${item.id}')" title="Kliknij, aby zmienić swój głos"
                         class="px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer transition ${opt ? opt.cls : 'border-dashed border-slate-300 dark:border-slate-700 text-slate-400 hover:border-sky-500'}">
                   ${opt ? opt.emoji : '+'}
                 </button>
@@ -1649,12 +1728,90 @@ function renderRanking() {
         <td class="py-2.5 px-3 whitespace-nowrap">${verdict}</td>
       </tr>
     `;
+
+    if (!isOpen) return mainRow;
+
+    const detailRow = `
+      <tr class="bg-slate-50/95 dark:bg-slate-950/60">
+        <td colspan="8" class="p-3 sm:p-5 border-b-2 border-sky-200 dark:border-sky-900/60">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+            <!-- Miniatura wideo + przyciski akcji -->
+            <div class="md:col-span-4 space-y-2.5">
+              ${item.ytId ? `
+                <button onclick="openVideoModal('${item.ytId}', '${safeName}', ${linksJson})"
+                        class="yt-thumb-wrap group relative block w-full overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-black aspect-video cursor-pointer text-left">
+                  <img src="https://i.ytimg.com/vi/${item.ytId}/hqdefault.jpg" alt="${item.name}" loading="lazy"
+                       class="w-full h-full object-cover opacity-90 group-hover:opacity-100" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25 p-2.5 flex flex-col justify-between">
+                    <span class="self-end px-2 py-0.5 rounded-md bg-black/70 text-white text-[11px] font-semibold">▶ Odtwórz tutaj</span>
+                    <div class="flex items-center gap-2">
+                      <span class="w-8 h-8 rounded-full bg-red-600 group-hover:bg-red-500 text-white flex items-center justify-center text-xs shadow-lg shrink-0">▶</span>
+                      <span class="text-xs font-semibold text-white drop-shadow line-clamp-2">Zobacz wideo: ${item.name}</span>
+                    </div>
+                  </div>
+                </button>
+              ` : `
+                <div class="p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900 text-xs font-bold text-red-700 dark:text-red-300">
+                  ⛔ STREFA ZAKAZANA / WYSOKIE RYZYKO — patrz opis poniżej
+                </div>
+              `}
+
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                ${item.ytId ? `<button onclick="openVideoModal('${item.ytId}', '${safeName}', ${linksJson})" class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold cursor-pointer">▶ Wideo</button>` : ""}
+                <button onclick="focusPlaceOnMap('${item.placeId}')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold cursor-pointer">📍 Pokaż na mapie</button>
+                <a href="${gmapsPlaceUrl(item.placeId)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sky-700 dark:text-sky-400 font-semibold hover:border-sky-500">🚗 Google Maps ↗</a>
+                ${(item.links || []).map(l => l.ytId
+                  ? `<button onclick="openVideoModal('${l.ytId}', '${safeName} — ${l.label.replace(/'/g, "\\'")}', [])" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-red-500 font-medium cursor-pointer">▶ ${l.label}</button>`
+                  : `<a href="${l.url}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sky-700 dark:text-sky-400 hover:border-sky-500 font-medium">🔗 ${l.label} ↗</a>`
+                ).join("")}
+              </div>
+            </div>
+
+            <!-- Opis szczegółowy + parametry + głosowanie + komentarze -->
+            <div class="md:col-span-8 space-y-3">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="px-2.5 py-0.5 rounded-md border font-semibold ${badgeCls}">${item.status}</span>
+                <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">🚗 Dojazd z bazy: <strong>${item.drive}</strong></span>
+                <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">🥾 Poziom: <strong>${item.diff}</strong></span>
+                <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">💶 Koszt: <strong>${item.cost}</strong></span>
+              </div>
+
+              <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400 mb-1">Co to dokładnie jest i na czym polega</div>
+                ${item.desc}
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-semibold text-slate-500 dark:text-slate-400">📅 W planie dni:</span>
+                ${dayRefs.length ? dayRefs.map(r => `
+                  <button onclick="jumpToDayVariant(${r.dayId}, '${r.variant}')"
+                          class="px-2.5 py-1 rounded-lg border font-semibold cursor-pointer transition ${r.variant === 'A' ? 'bg-sky-50 border-sky-200 text-sky-800 hover:bg-sky-100 dark:bg-sky-950/40 dark:border-sky-800 dark:text-sky-300' : 'bg-orange-50 border-orange-200 text-orange-800 hover:bg-orange-100 dark:bg-orange-950/40 dark:border-orange-800 dark:text-orange-300'}">
+                    Dzień ${r.dayId} (${r.date}) · Wariant ${r.variant} →
+                  </button>
+                `).join("") : `<span class="text-slate-500 italic">Opcja dodatkowa z Katalogu (nie przypisana na sztywno do konkretnego dnia)</span>`}
+              </div>
+
+              <div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 space-y-1.5">
+                <div class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Twój głos (${USERS.find(u => u.id === currentUser).name})</div>
+                ${renderVoteBarHtml(item.id, false)}
+              </div>
+
+              ${renderCommentsBlockHtml(item.id, "Komentarze do tej atrakcji", "rank_")}
+            </div>
+          </div>
+        </td>
+      </tr>
+    `;
+
+    return mainRow + detailRow;
   }).join("");
+
+  updateRankingExpandAllBtn();
 
   // All comments feed
   const feed = document.getElementById("all-comments-feed");
   if (!familyData.comments.length) {
-    feed.innerHTML = `<p class="text-xs text-slate-500">Nie ma jeszcze żadnych komentarzy. Rozwiń dowolny dzień w zakładce „1. Plan Dni” albo dowolną atrakcję w „4. Katalogu”, aby dodać pierwszą uwagę!</p>`;
+    feed.innerHTML = `<p class="text-xs text-slate-500">Nie ma jeszcze żadnych komentarzy. Rozwiń dowolną atrakcję powyżej (albo dzień w zakładce „1. Plan Dni”), aby dodać pierwszą uwagę!</p>`;
   } else {
     feed.innerHTML = [...familyData.comments].sort((a, b) => b.t - a.t).map(c => {
       const usr = USERS.find(u => u.id === c.u) || { name: c.u, badge: "bg-slate-200" };
